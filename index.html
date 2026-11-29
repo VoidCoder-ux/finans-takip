@@ -1248,7 +1248,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
     <div class="set-sub" style="margin-bottom:12px">Bu cihazdaki tüm işlemler, hesaplar ve ayarlar silinir. Önce yedek almanız önerilir.</div>
     <button class="btn btn-sm btn-ghost" style="border-color:var(--red);color:var(--red)" onclick="App.Settings.wipe()">Tüm Verileri Sil</button>
   </div>
-  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.11.4.6</div>
+  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.11.4.7</div>
 </section>
 
 </main>
@@ -2542,6 +2542,7 @@ App.Transactions=(function(){
       {key:'note',label:'Not',value:t.note||''},
       {key:'tags',label:'Etiket (birden fazlaysa virgülle)',value:(t.tags||[]).join(', '),placeholder:'ör. Antalya tatili',list:allTags()}];
     if(isRefund(t))catTypeFields.splice(4,0,{key:'refCat',label:'İade ise: hangi harcamanın iadesi? (o kategoriden düşer)',type:'select',value:t.refCat||'',options:[{value:'',label:'— Seçilmedi —'}].concat(_catOptions('expense',t.refCat).filter(function(o){return o.value!=='Kredi Kartı Ödemesi'}))});
+    var oCat=t.category,oType=t.type;
     App.UI.promptModal({title:'İşlemi Düzenle',fields:catTypeFields,extra:{label:'✂️ Kalemlere Böl',fn:function(){splitOpen(id)}}},function(v){
       var amt=parseMoney(v.amount),type=v.type==='expense'?'expense':'income';
       if(amt===null){App.UI.toast('Geçerli tutar girin.','err');return false}
@@ -2560,6 +2561,7 @@ App.Transactions=(function(){
       var esp=type==='expense'&&x.category==='Kredi Ödemesi'?splitLoan(id):null;
       if(esp){var ei=roundMoney(Math.min(esp.x.interest,amt));_refresh();App.UI.toast('Kredi taksidi: faiz '+fmt(ei)+' gider, anapara '+fmt(roundMoney(amt-ei))+' borç ödemesi olarak ayrıldı.','ok');return}
       _refresh();App.UI.toast('İşlem güncellendi.');
+      if(type===oType&&x.category!==oCat)setTimeout(function(){App.Rules.offer(x,oCat)},60);
     });
   }
   // Bölme: bir kaydın tutarı istenen kadar kategoriye ayrılır. Ayrılan kalemler yeni kayıt olur, kalan bu kayıtta kalır; toplam ve bakiye değişmez.
@@ -4528,14 +4530,40 @@ App.Rules=(function(){
   function toggle(id){var arr=S.rules(),r=arr.find(function(x){return x.id===id});if(!r)return;r.active=!r.active;S.saveRules(arr);renderList()}
   // Kural, kategorisinin türüyle aynı türdeki işleme uygulanır (gelir kategorisi → gelir işlemi)
   function _ruleType(cat){return IC.indexOf(cat)>=0&&EC.indexOf(cat)<0?'income':'expense'}
+  // "Notta geçer": Türkçe harf ve büyük/küçük harf farkı gözetilmez (BİM = bim = BIM). 3 harf ve altı değer tam kelime olarak aranır
+  function _noteHit(rv,note){return!!rv&&(rv.length<=3?note.split(/[\s,.;:\/\\()*_-]+/).indexOf(rv)>=0:note.indexOf(rv)!==-1)}
+  // Bankadan gelen kaydın işyeri adı (kural değeri). Genel ifadeler ("Akbank kart harcaması", "Giden havale/EFT") işyeri sayılmaz
+  var GENERIC=/^(kart harcamasi|hesaptan odeme|giden havale\/eft|kredi taksidi|kredi kullanimi|yatirim (alimi|satisi)|mevduat faizi)/;
+  function shopKey(t){
+    if(!t||t.src!=='sms'||t.type!=='expense'||isTransfer(t)||t.lp)return'';
+    var n=String(t.note||'').replace(/\s*\(\d+(\/\d+)? taksit\)$/,'').replace(/\s*\(\d+\/\d+\)$/,'').replace(/^giden para:\s*/i,'').replace(/\s*·.*$/,'').trim(),f=nameFold(n);
+    if(f.replace(/[^a-z0-9]/g,'').length<3||GENERIC.test(f)||/ (kart harcamasi|hesabindan odeme)$/.test(f))return'';
+    return n.slice(0,60);
+  }
+  // Bankadan gelen harcamanın kategorisi elle değişince sorulur: bu işyeri bundan sonra hep bu kategoriye yazılsın mı?
+  // Evet: "Notta geçer" kuralı en başa eklenir (aynı değerde kural varsa güncellenir); aynı işyerinin bankadan gelmiş eski kayıtları da düzelir
+  function offer(t,oldCat){
+    var key=shopKey(t),cat=t&&t.category;
+    if(!key||!cat||cat===oldCat||cat==='Diğer'||cat==='Transfer'||EC.indexOf(cat)<0||/^Kredi/.test(cat)||/^Kredi/.test(oldCat||''))return false;
+    var fk=nameFold(key),probe={type:'expense',amount:t.amount,category:'',note:t.note};apply(probe);if(probe._ruleApplied&&probe.category===cat)return false;
+    var past=S.txns().filter(function(x){return x.id!==t.id&&x.src==='sms'&&x.type==='expense'&&!isTransfer(x)&&!x.lp&&x.category!==cat&&!/^Kredi/.test(x.category)&&_noteHit(fk,nameFold(x.note))});
+    App.UI.confirmModal({title:'Bundan sonra da '+cat+' olsun mu?',text:'Bankadan gelen "'+key+'" harcamaları bundan sonra otomatik olarak '+cat+' kategorisine yazılsın mı?'+(past.length?'\n\nDaha önce gelmiş '+past.length+' kayıt da '+cat+' yapılır.':'')+'\n\nKuralı Ayarlar › Kurallar\'dan değiştirebilir ya da silebilirsiniz.',okLabel:'Evet, hep '+cat},function(){
+      var rules=S.rules(),same=rules.filter(function(r){return r.field==='note'&&nameFold(r.value)===fk&&_ruleType(r.category)==='expense'})[0];
+      if(same){rules.splice(rules.indexOf(same),1);same.category=cat;same.active=true}
+      rules.unshift(same||{id:gid('ru'),field:'note',value:key,category:cat,active:true,ts:Date.now()});S.saveRules(rules);
+      if(past.length){var ids={};past.forEach(function(x){ids[x.id]=1});var tx=S.txns();tx.forEach(function(x){if(ids[x.id])x.category=cat});S.saveTxns(tx)}
+      renderList();renderAllViews();App.UI.toast('Tamam: "'+key+'" bundan sonra '+cat+'.'+(past.length?' '+past.length+' eski kayıt da düzeldi.':''),'ok');
+    });
+    return true;
+  }
   function apply(txn){
     if(isTransfer(txn))return txn;
     var rules=S.rules();if(!rules||!rules.length)return txn;
-    var note=(txn.note||'').toLowerCase(),amt=txn.amount;
+    var note=nameFold(txn.note||''),amt=txn.amount;
     for(var i=0;i<rules.length;i++){
       var r=rules[i];if(!r.active||_ruleType(r.category)!==txn.type)continue;var hit=false;
-      if(r.field==='note'){var rv=String(r.value).toLowerCase();hit=rv.length<=3?note.split(/[\s,.;:\/\\()*_-]+/).indexOf(rv)>=0:note.indexOf(rv)!==-1}
-      else if(r.field==='noteEq')hit=note===String(r.value).toLowerCase();
+      if(r.field==='note')hit=_noteHit(nameFold(r.value),note);
+      else if(r.field==='noteEq')hit=note===nameFold(r.value);
       else if(r.field==='amount'||r.field==='amountGt'||r.field==='amountLt'){
         var rv=parseMoney(r.value);if(rv===null)continue;
         if(r.field==='amount')hit=Math.abs(amt-rv)<0.01;
@@ -4572,7 +4600,7 @@ App.Rules=(function(){
       App.Transactions.renderList();App.Transactions.renderRecent();App.Budget.renderAll();App.WeeklySummary.render();App.UI.toast(list.length+' işlemin kategorisi güncellendi.');
     });
   }
-  return{add,remove,toggle,apply,applyExisting,initSelects,renderList}
+  return{add,remove,toggle,apply,applyExisting,initSelects,renderList,offer:offer,shopKey:shopKey}
 })();
 
 // ---- Etiketler: tatil, okul açılışı gibi bir işin toplam maliyeti (hangi hesap ya da kartla ödendiği fark etmez) ----

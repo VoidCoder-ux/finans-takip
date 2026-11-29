@@ -1,28 +1,28 @@
-# Graph Report - finans-takip  (2026-11-24)
+# Graph Report - finans-takip  (2026-11-29)
 
 ## Corpus Check
-- 83 files · ~221,853 words
+- 84 files · ~223,067 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 4, .example 1, .toml 1)
 
 ## Summary
-- 1093 nodes · 1414 edges · 63 communities (57 shown, 6 thin omitted)
+- 1110 nodes · 1433 edges · 69 communities (63 shown, 6 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a05fac61`
+- Built from commit: `f535e864`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - index.js
-- qc-budget-period.test.js
-- gmail-script.test.js
 - ref_fs
+- gmail-script.test.js
+- ref_path
 - statement-import.test.js
 - qc-rapor-ekim.test.js
-- ref_http
+- qc-cards.test.js
 - text-overlap.test.js
 - browser-behavior.test.js
 - cards.test.js
@@ -44,7 +44,7 @@
 - qc-report.test.js
 - qc-payday.test.js
 - qc-stmt-akbank.test.js
-- qc-finance2.test.js
+- qc-kural-ogren.test.js
 - qc-transfers.test.js
 - readability.test.js
 - qc-split.test.js
@@ -72,13 +72,19 @@
 - qc-files.test.js
 - qc-gelisim.test.js
 - src/market.js
-- qc-files.test.js
-- Diğer Bulgular
+- qc-stmt-format.test.js
+- date-math.test.js
 - qc-ios.test.js
+- quality-regression.test.js
+- Finans Takip — Çok Ajanlı Denetim Raporu #2
+- Diğer Bulgular
 - sync-e2e.test.js
-- qc-sync.test.js
-- review-ai.test.js
-- ref_path
+- qc-notify.test.js
+- 1. Uygulama Envanteri
+- receipt-e2e.test.js
+- sms-e2e.test.js
+- ref_http
+- Kritik Finans Hataları
 
 ## God Nodes (most connected - your core abstractions)
 1. `route()` - 23 edges
@@ -99,43 +105,43 @@
   docs/qa-denetim-raporu.md → tests/date-math.test.js
 - `Hesaplama / Render / Entegrasyon Fonksiyonları` --references--> `reconcileInstallments()`  [INFERRED]
   docs/qa-denetim-raporu.md → tests/quality-regression.test.js
+- `Ayıklanan Yanlış Pozitifler (ajan hataları)` --references--> `esc()`  [INFERRED]
+  docs/denetim-raporu-2.md → tests/statement-import.test.js
 - `FT-008` --references--> `validDate()`  [INFERRED]
-  docs/qa-denetim-raporu.md → tests/quality-regression.test.js
-- `Hesaplama / Render / Entegrasyon Fonksiyonları` --references--> `validDate()`  [INFERRED]
   docs/qa-denetim-raporu.md → tests/quality-regression.test.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (63 total, 6 thin omitted)
+## Communities (69 total, 6 thin omitted)
 
 ### Community 0 - "index.js"
 Cohesion: 0.07
-Nodes (58): RFC-8030, RFC-8292, b64url(), bearer(), cors(), fetch(), HttpError, istanbulDay() (+50 more)
+Nodes (57): RFC-8030, RFC-8292, b64url(), bearer(), cors(), fetch(), HttpError, istanbulDay() (+49 more)
 
-### Community 1 - "qc-budget-period.test.js"
-Cohesion: 0.14
-Nodes (10): fs, http, path, pw, R, SEED, srv, T (+2 more)
+### Community 1 - "ref_fs"
+Cohesion: 0.04
+Nodes (32): fs, http, path, pw, R, srv, fs, http (+24 more)
 
 ### Community 2 - "gmail-script.test.js"
 Cohesion: 0.05
 Nodes (27): crypto, { execFileSync }, fs, google(), http, MSGS, path, pw (+19 more)
 
-### Community 3 - "ref_fs"
-Cohesion: 0.05
-Nodes (30): fs, http, path, pw, R, srv, fs, http (+22 more)
+### Community 3 - "ref_path"
+Cohesion: 0.04
+Nodes (24): path, { pathToFileURL }, fs, http, path, pw, R, srv (+16 more)
 
 ### Community 4 - "statement-import.test.js"
-Cohesion: 0.06
-Nodes (26): Ayıklanan Yanlış Pozitifler (ajan hataları), Bu Turda Uygulanan Düzeltmeler (1–5), Finans Takip — Çok Ajanlı Denetim Raporu #2, Kritik / Yüksek — Doğrulanmış Gerçek Bulgular, Orta / Düşük — Doğrulanmış (Açık), Skor Tablosu (doğrulanmış), Sonraki Öneriler (açık), Sayfa Bazlı Kapsama Notları (+18 more)
+Cohesion: 0.12
+Nodes (13): Sayfa Bazlı Kapsama Notları, crc32(), esc(), fs, http, path, pw, R (+5 more)
 
 ### Community 5 - "qc-rapor-ekim.test.js"
 Cohesion: 0.12
 Nodes (14): ACCS, at(), fs, http, path, pay(), PLANNED, pw (+6 more)
 
-### Community 6 - "ref_http"
-Cohesion: 0.05
-Nodes (22): fs, http, path, pw, R, srv, TYPES, USERS (+14 more)
+### Community 6 - "qc-cards.test.js"
+Cohesion: 0.17
+Nodes (8): fs, http, path, pw, R, srv, TYPES, USERS
 
 ### Community 7 - "text-overlap.test.js"
 Cohesion: 0.10
@@ -221,9 +227,9 @@ Nodes (12): bal, fs, http, ME, path, pw, R, SEED (+4 more)
 Cohesion: 0.14
 Nodes (13): amt(), CP, ebc(), fs, http, PAGE, path, pw (+5 more)
 
-### Community 28 - "qc-finance2.test.js"
-Cohesion: 0.15
-Nodes (9): ACCS, fs, http, path, pw, R, srv, TYPES (+1 more)
+### Community 28 - "qc-kural-ogren.test.js"
+Cohesion: 0.12
+Nodes (11): ACC, fs, http, MANUAL_OLD, OLD, path, pw, R (+3 more)
 
 ### Community 29 - "qc-transfers.test.js"
 Cohesion: 0.13
@@ -314,48 +320,72 @@ Cohesion: 0.16
 Nodes (14): at(), bank(), card(), fs, http, open(), path, pw (+6 more)
 
 ### Community 55 - "src/market.js"
-Cohesion: 0.26
-Nodes (14): fetchCpi(), FETCHERS, fetchFunds(), fetchRates(), get(), MAX_AGE, num(), parseCpiHtml() (+6 more)
+Cohesion: 0.23
+Nodes (15): fetchCpi(), FETCHERS, fetchFunds(), fetchRates(), get(), isStale(), MAX_AGE, num() (+7 more)
 
-### Community 56 - "qc-files.test.js"
+### Community 56 - "qc-stmt-format.test.js"
 Cohesion: 0.17
-Nodes (8): fs, http, path, pw, R, srv, today, TYPES
+Nodes (9): fs, http, LINES, path, pw, R, SEED, srv (+1 more)
 
-### Community 57 - "Diğer Bulgular"
-Cohesion: 0.05
-Nodes (31): 1. Uygulama Envanteri, Butonlar, Diğer Bulgular, Düzeltme Sonrası Regresyon Listesi, Finans Takip QA / PWA / Finansal Hesaplama Denetimi, Formlar ve Alanlar, FT-001, FT-002 (+23 more)
+### Community 57 - "date-math.test.js"
+Cohesion: 0.14
+Nodes (8): FT-008, Hesaplama / Render / Entegrasyon Fonksiyonları, addMonths(), routeTxn(), sharedAccount(), td(), reconcileInstallments(), validDate()
 
 ### Community 58 - "qc-ios.test.js"
 Cohesion: 0.17
 Nodes (9): FIRST(), fs, http, open(), path, pw, R, srv (+1 more)
 
+### Community 59 - "quality-regression.test.js"
+Cohesion: 0.22
+Nodes (4): escAttrT(), escT(), jsAttrT(), ok()
+
+### Community 60 - "Finans Takip — Çok Ajanlı Denetim Raporu #2"
+Cohesion: 0.22
+Nodes (9): Ayıklanan Yanlış Pozitifler (ajan hataları), Bu Turda Uygulanan Düzeltmeler (1–5), Finans Takip — Çok Ajanlı Denetim Raporu #2, Kritik / Yüksek — Doğrulanmış Gerçek Bulgular, Orta / Düşük — Doğrulanmış (Açık), Skor Tablosu (doğrulanmış), Sonraki Öneriler (açık), parseMoney() (+1 more)
+
+### Community 61 - "Diğer Bulgular"
+Cohesion: 0.20
+Nodes (10): Diğer Bulgular, FT-006, FT-007, FT-009, FT-010, FT-011, FT-012, FT-013 (+2 more)
+
 ### Community 62 - "sync-e2e.test.js"
 Cohesion: 0.22
 Nodes (4): http, path, TODAY, TOMORROW
 
-### Community 67 - "review-ai.test.js"
-Cohesion: 0.18
-Nodes (4): path, { pathToFileURL }, path, { pathToFileURL }
+### Community 63 - "qc-notify.test.js"
+Cohesion: 0.20
+Nodes (6): fs, http, path, pw, R, srv
+
+### Community 64 - "1. Uygulama Envanteri"
+Cohesion: 0.25
+Nodes (7): 1. Uygulama Envanteri, Butonlar, Düzeltme Sonrası Regresyon Listesi, Finans Takip QA / PWA / Finansal Hesaplama Denetimi, Formlar ve Alanlar, localStorage Anahtarları, Sayfalar
+
+### Community 65 - "receipt-e2e.test.js"
+Cohesion: 0.25
+Nodes (4): crypto, http, mock, reply
+
+### Community 68 - "Kritik Finans Hataları"
+Cohesion: 0.33
+Nodes (6): FT-001, FT-002, FT-003, FT-004, FT-005, Kritik Finans Hataları
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `wrangler`, `RFC-8030`, `RFC-8292`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 820 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 836 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `validDate()` connect `Diğer Bulgular` to `statement-import.test.js`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **Why does `esc()` connect `statement-import.test.js` to `Finans Takip — Çok Ajanlı Denetim Raporu #2`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **What connects `wrangler`, `RFC-8030`, `RFC-8292` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `index.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07067603160667252 - nodes in this community are weakly interconnected._
-- **Should `qc-budget-period.test.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07191316146540028 - nodes in this community are weakly interconnected._
+- **Why does `validDate()` connect `date-math.test.js` to `quality-regression.test.js`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+- **Should `ref_fs` be split into smaller, more focused modules?**
+  _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
+- **Why does `Hesaplama / Render / Entegrasyon Fonksiyonları` connect `date-math.test.js` to `1. Uygulama Envanteri`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Should `gmail-script.test.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05226480836236934 - nodes in this community are weakly interconnected._
-- **Should `ref_fs` be split into smaller, more focused modules?**
-  _Cohesion score 0.046511627906976744 - nodes in this community are weakly interconnected._
-- **Should `statement-import.test.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.057692307692307696 - nodes in this community are weakly interconnected._
