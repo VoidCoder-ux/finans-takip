@@ -23,6 +23,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_LIVE = 20;
 const PUSH_HOST_RE = /(^|\.)(fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
 const MAX_DEVICES = 10;
+const SPEND_GAP_MS = 60_000;   // harcama bildirimi: aynı cihaza en çok dakikada bir (aynı harcamanın SMS + bildirimi tek bildirim)
 
 export default {
   async fetch(request, env, ctx) {
@@ -176,8 +177,21 @@ async function route(request, env, url, ctx) {
   if (parts[1] === 'sms' && parts.length === 3) {
     if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
     const r = await postSms(env, parts[2], request);
-    if (r.vault) notifyHub(env, ctx, r.vault, 0, '', 'inbox');
+    if (r.vault) {
+      notifyHub(env, ctx, r.vault, 0, '', 'inbox');
+      // Harcama bildirimi: içeriksiz push; metni telefon kendi verisinden yazar (bağlantı denemesi hariç)
+      if (!r.test && ctx) ctx.waitUntil(sendSpendPushes(env, r.vault).catch(e => console.warn('spend push', e && e.message)));
+    }
     return json(r.body, r.status);
+  }
+  // Push neden geldi (service worker sorar): yalnız son push türü ve zamanı; kimlik push adresidir (tarayıcıya özel, gizli)
+  if (parts[1] === 'push-kind' && parts.length === 2) {
+    if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
+    const body = await readJson(request), ep = String(body && body.endpoint || '');
+    if (!ep || ep.length > 1000) throw new HttpError(400, 'bad_endpoint');
+    await ensurePushCols(env);
+    const row = await env.DB.prepare('SELECT last_kind, kind_at FROM push_subs WHERE endpoint = ?').bind(ep).first();
+    return json({ kind: row && row.last_kind || '', at: row && row.kind_at || 0 });
   }
   if (parts[1] !== 'vault' || !parts[2] || !ID_RE.test(parts[2])) throw new HttpError(404, 'not_found');
   const id = parts[2];
@@ -284,9 +298,10 @@ async function route(request, env, url, ctx) {
       if (cnt && !cnt.mine && cnt.n >= MAX_DEVICES) throw new HttpError(429, 'too_many_devices');
       const days = Array.isArray(body.pingDays) ? body.pingDays.filter(d => typeof d === 'string' && DAY_RE.test(d)).slice(0, 400) : [];
       const now = Date.now();
-      await env.DB.prepare(`INSERT INTO push_subs (vault_id, device_id, endpoint, ping_days, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT(vault_id, device_id) DO UPDATE SET endpoint = excluded.endpoint, ping_days = excluded.ping_days, updated_at = excluded.updated_at`)
-        .bind(id, device, ep.toString(), JSON.stringify([...new Set(days)].sort()), now, now).run();
+      await ensurePushCols(env);
+      await env.DB.prepare(`INSERT INTO push_subs (vault_id, device_id, endpoint, ping_days, created_at, updated_at, spend) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(vault_id, device_id) DO UPDATE SET endpoint = excluded.endpoint, ping_days = excluded.ping_days, updated_at = excluded.updated_at, spend = excluded.spend`)
+        .bind(id, device, ep.toString(), JSON.stringify([...new Set(days)].sort()), now, now, body.spend === true ? 1 : 0).run();
       return json({ ok: true, days: days.length });
     }
     if (request.method === 'DELETE') {
@@ -343,8 +358,35 @@ export async function vapidAuthHeader(env, endpoint, now = Date.now()) {
   return 'vapid t=' + unsigned + '.' + b64url(sig) + ', k=' + vapidPublicKey(env);
 }
 
+// Eski kurulumlarda harcama bildirimi sütunları yoksa ilk kullanımda eklenir (varsa ALTER hata verir, yok sayılır)
+let _pushCols = null;
+export function ensurePushCols(env) {
+  if (!_pushCols) _pushCols = Promise.all(['spend INTEGER NOT NULL DEFAULT 0', 'last_kind TEXT', 'kind_at INTEGER']
+    .map(c => env.DB.prepare('ALTER TABLE push_subs ADD COLUMN ' + c).run().catch(() => {})));
+  return _pushCols;
+}
+
+// Banka mesajı gelen kutusuna girince: harcama bildirimini açmış cihazlara içeriksiz push (en çok dakikada bir)
+export async function sendSpendPushes(env, vaultId, now = Date.now()) {
+  if (!env.VAPID_PRIVATE_JWK || !vapidPublicKey(env)) return { sent: 0, removed: 0, failed: 0 };
+  await ensurePushCols(env);
+  const { results } = await env.DB.prepare('SELECT device_id, endpoint FROM push_subs WHERE vault_id = ? AND spend = 1 AND (kind_at IS NULL OR last_kind <> ? OR kind_at < ?)')
+    .bind(vaultId, 'spend', now - SPEND_GAP_MS).all();
+  let sent = 0, removed = 0, failed = 0;
+  for (const s of results || []) {
+    try {
+      const res = await fetch(s.endpoint, { method: 'POST', headers: { Authorization: await vapidAuthHeader(env, s.endpoint, now), TTL: '3600', Urgency: 'high', 'Content-Length': '0' } });
+      if (res.status === 404 || res.status === 410) { await env.DB.prepare('DELETE FROM push_subs WHERE vault_id = ? AND device_id = ?').bind(vaultId, s.device_id).run(); removed++; }
+      else if (res.ok) { await env.DB.prepare('UPDATE push_subs SET last_kind = ?, kind_at = ? WHERE vault_id = ? AND device_id = ?').bind('spend', now, vaultId, s.device_id).run(); sent++; }
+      else { failed++; console.warn('spend push', res.status); }
+    } catch (e) { failed++; console.warn('spend push error', e && e.message); }
+  }
+  return { sent, removed, failed };
+}
+
 export async function sendDuePushes(env, now = Date.now()) {
   if (!env.VAPID_PRIVATE_JWK || !vapidPublicKey(env)) { console.warn('VAPID anahtarı yok; push atlanıyor'); return { sent: 0, removed: 0, failed: 0 }; }
+  await ensurePushCols(env);
   const today = istanbulDay(now);
   const { results } = await env.DB.prepare(`SELECT vault_id, device_id, endpoint FROM push_subs
     WHERE ping_days LIKE ? AND (last_sent IS NULL OR last_sent <> ?)`).bind('%"' + today + '"%', today).all();
@@ -355,7 +397,7 @@ export async function sendDuePushes(env, now = Date.now()) {
       if (res.status === 404 || res.status === 410) {
         await env.DB.prepare('DELETE FROM push_subs WHERE vault_id = ? AND device_id = ?').bind(s.vault_id, s.device_id).run(); removed++;
       } else if (res.ok) {
-        await env.DB.prepare('UPDATE push_subs SET last_sent = ? WHERE vault_id = ? AND device_id = ?').bind(today, s.vault_id, s.device_id).run(); sent++;
+        await env.DB.prepare('UPDATE push_subs SET last_sent = ?, last_kind = ?, kind_at = ? WHERE vault_id = ? AND device_id = ?').bind(today, 'due', now, s.vault_id, s.device_id).run(); sent++;
       } else { failed++; console.warn('push', res.status, await res.text().catch(() => '')); }
     } catch (e) { failed++; console.warn('push error', e && e.message); }
   }

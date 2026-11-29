@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS push_subs (
   endpoint    TEXT NOT NULL,             -- tarayıcının push servis adresi
   ping_days   TEXT NOT NULL DEFAULT '[]',-- bildirim gönderilecek günler (YYYY-MM-DD, İstanbul saati); ödeme içeriği yok
   last_sent   TEXT,                      -- aynı gün iki kez göndermemek için
+  spend       INTEGER NOT NULL DEFAULT 0,-- 1: banka mesajı gelince bu cihaza harcama bildirimi (içeriksiz)
+  last_kind   TEXT,                      -- son push neden atıldı: 'due' (ödeme günü) | 'spend' (banka mesajı); service worker sorar
+  kind_at     INTEGER,                   -- son push zamanı (ms)
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL,
   PRIMARY KEY (vault_id, device_id)

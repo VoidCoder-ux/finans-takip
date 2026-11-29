@@ -61,6 +61,29 @@ async function api(method, path, token, body, extra) { // extra: ek başlıklar
   await fetch(BASE + '/__scheduled?cron=0+6+*+*+*');
   await new Promise(r => setTimeout(r, 1000));
   eq('same day not sent twice; expired sub removed', hits.length, 0);
+  // Push türü: service worker push adresiyle sorar (kimlik doğrulama yok, içerik yok)
+  eq('push-kind after due push', await api('POST', '/v1/push-kind', null, { endpoint: ep + '/sub/a' }).then(r => r.body.kind), 'due');
+  eq('push-kind unknown endpoint', (await api('POST', '/v1/push-kind', null, { endpoint: ep + '/sub/none' })).body, { kind: '', at: 0 });
+  // Harcama bildirimi: banka mesajı gelen kutusuna girince yalnız spend:true cihaza, dakikada en çok bir kez; bağlantı denemesinde yok
+  {
+    const id2 = b64u(crypto.randomBytes(16)), t2 = b64u(crypto.randomBytes(32)), key = b64u(crypto.randomBytes(32)).slice(0, 43);
+    await api('PUT', '/v1/vault/' + id2, t2, { baseVersion: 0, data: 'QUJD' });
+    await api('PUT', '/v1/vault/' + id2 + '/push/devS0001', t2, { endpoint: ep + '/sub/spend', pingDays: [], spend: true });
+    await api('PUT', '/v1/vault/' + id2 + '/push/devN0001', t2, { endpoint: ep + '/sub/nospend', pingDays: [] });
+    await api('PUT', '/v1/vault/' + id2 + '/sms-key/u_self', t2, { keyHash: crypto.createHash('sha256').update('ft-sms|' + key).digest('hex') });
+    hits.length = 0;
+    await api('POST', '/v1/sms/' + key, null, { text: 'AILEKASASI-TEST 1,00 TL ' + Date.now() });
+    await new Promise(r => setTimeout(r, 800));
+    eq('connection test message: no spend push', hits.length, 0);
+    await api('POST', '/v1/sms/' + key, null, { text: '8191 ile biten kartinizla BIM firmasindan 752,50 TL islem yapilmistir.' });
+    await new Promise(r => setTimeout(r, 1000));
+    eq('bank message: spend push only to opted-in device, no payload, 1h TTL', hits.map(x => [x.url, x.len, x.ttl]), [['/sub/spend', '0', '3600']]);
+    eq('push-kind says spend', await api('POST', '/v1/push-kind', null, { endpoint: ep + '/sub/spend' }).then(r => r.body.kind), 'spend');
+    hits.length = 0;
+    await api('POST', '/v1/sms/' + key, null, { text: '8191 ile biten kartinizla A101 firmasindan 99,90 TL islem yapilmistir.' });
+    await new Promise(r => setTimeout(r, 800));
+    eq('second message within a minute: no second push', hits.length, 0);
+  }
   // Anlık eşitleme: WebSocket (belirteç alt protokolde); yazan cihaza değil diğerlerine {version} haberi
   if (typeof WebSocket !== 'undefined' && cfg.live) {
     const wsUrl = BASE.replace(/^http/, 'ws') + '/v1/vault/' + id + '/live?device=';

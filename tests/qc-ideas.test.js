@@ -204,19 +204,33 @@ srv.listen(0, async () => {
   // Service worker: ayın 1'inde özet ayrı bildirim; ödeme yoksa "yaklaşan ödeme" bildirimi çıkmaz
   {
     const code = fs.readFileSync(path.join(R, 'sw.js'), 'utf8');
-    const run = (items, now) => new Promise(res => {
-      const shown = [], h = {};
+    // rec: cihazdaki kayıt (items ya da {items, api, spend}); kind: sunucunun push türü cevabı (null: sunucuya ulaşılamaz)
+    const run = (items, now, rec, kind) => new Promise(res => {
+      const shown = [], h = {}, asked = [];
       const RealDate = Date, fixed = new RealDate(now + 'T09:00:00').getTime();
       function D(...a) { return a.length ? new RealDate(...a) : new RealDate(fixed); } D.now = () => fixed; D.prototype = RealDate.prototype;
-      const idb = { open: () => { const r = {}; setTimeout(() => { r.result = { transaction: () => ({ objectStore: () => ({ get: () => { const q = {}; setTimeout(() => { q.result = { items }; q.onsuccess && q.onsuccess(); }); return q; } }) }) }; r.onsuccess && r.onsuccess(); }); return r; } };
-      const self = { addEventListener: (n, f) => { h[n] = f; }, registration: { showNotification: (t, o) => { shown.push([t, o.body, o.tag]); return Promise.resolve(); } }, location: { origin: 'x' }, clients: {} };
-      vm.runInNewContext(code, { self, indexedDB: idb, caches: {}, fetch: () => {}, URL, Promise, Date: D, setTimeout, console });
+      const record = rec || { items };
+      const idb = { open: () => { const r = {}; setTimeout(() => { r.result = { transaction: () => ({ objectStore: () => ({ get: () => { const q = {}; setTimeout(() => { q.result = record; q.onsuccess && q.onsuccess(); }); return q; } }) }) }; r.onsuccess && r.onsuccess(); }); return r; } };
+      const self = { addEventListener: (n, f) => { h[n] = f; }, registration: { showNotification: (t, o) => { shown.push([t, o.body, o.tag]); return Promise.resolve(); }, pushManager: { getSubscription: () => Promise.resolve({ endpoint: 'https://push.example/e1' }) } }, location: { origin: 'x' }, clients: {} };
+      const fetch = (u, o) => { asked.push([u, JSON.parse(o.body).endpoint]); return kind === null ? Promise.reject(new Error('offline')) : Promise.resolve({ ok: true, json: () => Promise.resolve(kind) }); };
+      shown.asked = asked;
+      vm.runInNewContext(code, { self, indexedDB: idb, caches: {}, fetch, URL, Promise, Date: D, setTimeout, console, JSON });
       h.push({ waitUntil: p => p.then(() => res(shown)) });
     });
     const items = [{ date: '2026-11-01', kind: 'summary', title: '📊 Ekim 2026 özeti', text: 'Gelir ₺1,00' }, { date: '2026-11-02', text: '−₺7.500,00 Kira (Tekrarlayan)' }];
     eq('1 Kasım: özet ayrı bildirim + yarınki kira', await run(items, '2026-11-01'), [['📊 Ekim 2026 özeti', 'Gelir ₺1,00', 'ft-month'], ['💰 Yaklaşan ödeme', 'yarın: −₺7.500,00 Kira (Tekrarlayan)', 'ft-due']]);
     eq('30 Ekim: özet gösterilmez (2 gün önceden değil), yalnız ödeme', await run(items, '2026-10-31'), [['💰 Yaklaşan ödeme', '2 gün sonra: −₺7.500,00 Kira (Tekrarlayan)', 'ft-due']]);
     eq('yalnız özet varken boş "yaklaşan ödeme" bildirimi yok', await run(items.slice(0, 1), '2026-11-01'), [['📊 Ekim 2026 özeti', 'Gelir ₺1,00', 'ft-month']]);
+    // Harcama bildirimi: banka mesajı için atılan push; metin cihazdaki özetten, sunucuya yalnız push adresi gider
+    const at = new Date('2026-10-30T09:00:00').getTime(), sp = { safe: 'Maaşa kadar (5 Kas 2026) güvenle harcanabilir: ₺3.000,00 (günde ₺500,00)', lines: ['Market: ₺1.150,00 kaldı'] };
+    const rec = { items, api: 'https://kasa.example', spend: sp };
+    const s1 = await run(null, '2026-10-30', rec, { kind: 'spend', at: at - 60000 });
+    eq('harcama push\'u: güvenle harcanabilir + bütçe, sunucuya yalnız push adresi', [s1, s1.asked], [[['🏦 Yeni banka hareketi', sp.safe + '\nBütçe: Market: ₺1.150,00 kaldı\nAçınca kaydedilir ve bütçeye işlenir (rakamlar bu hareketten önceki durum).', 'ft-spend']], [['https://kasa.example/v1/push-kind', 'https://push.example/e1']]]);
+    eq('sunucu "ödeme günü" derse ödeme hatırlatması', await run(null, '2026-10-31', rec, { kind: 'due', at: at }), [['💰 Yaklaşan ödeme', '2 gün sonra: −₺7.500,00 Kira (Tekrarlayan)', 'ft-due']]);
+    eq('eski (10 dakikadan önce) harcama push\'u ödeme hatırlatması sayılır', (await run(null, '2026-10-31', rec, { kind: 'spend', at: at - 86400000 }))[0][2], 'ft-due');
+    eq('sunucuya ulaşılamazsa ödeme hatırlatması', (await run(null, '2026-10-31', rec, null))[0][2], 'ft-due');
+    const s5 = await run(null, '2026-10-31', { items, api: 'https://kasa.example', spend: null }, { kind: 'spend', at: at });
+    eq('harcama bildirimi kapalıysa sunucuya sorulmaz', [s5[0][2], s5.asked.length], ['ft-due', 0]);
   }
 
   eq('sayfa hatası yok', errors, []);

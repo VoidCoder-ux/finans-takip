@@ -1,4 +1,4 @@
-const CACHE = 'finanstakip-v90';
+const CACHE = 'finanstakip-v91';
 const ASSETS = [
   './',
   './index.html',
@@ -64,7 +64,7 @@ self.addEventListener('fetch', function(e) {
 
 // ---- Uygulama kapalıyken bildirim ----
 // Sunucu içeriksiz push atar; metin, uygulamanın IndexedDB'ye yazdığı hatırlatma listesinden burada oluşturulur.
-function readReminders() {
+function readRecord() {
   return new Promise(function(res) {
     try {
       var r = indexedDB.open('finanstakip', 1);
@@ -73,11 +73,34 @@ function readReminders() {
       r.onsuccess = function() {
         try {
           var q = r.result.transaction('kv', 'readonly').objectStore('kv').get('reminders');
-          q.onsuccess = function() { res((q.result && q.result.items) || []); };
-          q.onerror = function() { res([]); };
-        } catch (err) { res([]); }
+          q.onsuccess = function() { res(q.result || null); };
+          q.onerror = function() { res(null); };
+        } catch (err) { res(null); }
       };
-    } catch (err) { res([]); }
+    } catch (err) { res(null); }
+  });
+}
+
+// Push neden geldi: harcama bildirimi açıksa sunucuya yalnız bu cihazın push adresi sorulur (içerik yok).
+// Son 10 dakikada banka mesajı için atılmışsa harcama bildirimidir; değilse (ya da sorulamazsa) ödeme hatırlatması
+function pushKind(rec) {
+  if (!rec || !rec.api || !rec.spend) return Promise.resolve('');
+  return self.registration.pushManager.getSubscription().then(function(sub) {
+    if (!sub) return '';
+    return fetch(rec.api + '/v1/push-kind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }), cache: 'no-store' })
+      .then(function(r) { return r.ok ? r.json() : {}; })
+      .then(function(j) { return j && j.kind === 'spend' && Date.now() - (+j.at || 0) < 10 * 60000 ? 'spend' : ''; });
+  }).catch(function() { return ''; });
+}
+
+// Harcama bildirimi: metin cihazdaki özetten (uygulamanın son hesabı); harcamanın kendisi uygulama açılınca kaydedilir
+function showSpend(rec) {
+  var sp = rec.spend || {}, lines = [];
+  if (sp.safe) lines.push(sp.safe);
+  if (sp.lines && sp.lines.length) lines.push('Bütçe: ' + sp.lines.join(' · '));
+  return self.registration.showNotification('🏦 Yeni banka hareketi', {
+    body: (lines.length ? lines.join('\n') + '\n' : '') + 'Açınca kaydedilir ve bütçeye işlenir (rakamlar bu hareketten önceki durum).',
+    icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'ft-spend', renotify: true, data: { url: './index.html#ozet' }
   });
 }
 
@@ -87,7 +110,13 @@ function localDay(offset) {
 }
 
 self.addEventListener('push', function(e) {
-  e.waitUntil(readReminders().then(function(items) {
+  e.waitUntil(readRecord().then(function(rec) {
+    return pushKind(rec).then(function(kind) { return kind === 'spend' ? showSpend(rec) : showDue((rec && rec.items) || []); });
+  }));
+});
+
+function showDue(items) {
+  return Promise.resolve(items).then(function(items) {
     var today = localDay(0), limit = localDay(2), when = {}, shows = [];
     when[today] = 'bugün'; when[localDay(1)] = 'yarın'; when[limit] = '2 gün sonra';
     // Ay başı özeti (kind: 'summary') yalnız kendi gününde ve ayrı bildirim olarak gösterilir
@@ -107,8 +136,8 @@ self.addEventListener('push', function(e) {
       }));
     }
     return Promise.all(shows);
-  }));
-});
+  });
+}
 
 self.addEventListener('notificationclick', function(e) {
   e.notification.close();
