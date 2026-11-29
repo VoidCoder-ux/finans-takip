@@ -1248,7 +1248,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
     <div class="set-sub" style="margin-bottom:12px">Bu cihazdaki tüm işlemler, hesaplar ve ayarlar silinir. Önce yedek almanız önerilir.</div>
     <button class="btn btn-sm btn-ghost" style="border-color:var(--red);color:var(--red)" onclick="App.Settings.wipe()">Tüm Verileri Sil</button>
   </div>
-  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.11.4.9</div>
+  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.11.4.10</div>
 </section>
 
 </main>
@@ -6421,7 +6421,8 @@ App.BankSms=(function(){
   var LEGAL=/\s+(tic|ticaret|san|sanayi|a\.?\s?s|as|ltd|sti|gida|pazarlama|magazacilik|hiz|hizmetleri|tur|turizm|ins|insaat|dis|ve)\.?(\s.*)?$/;
   function _merchant(t,f){
     var m,cands=[];
-    if((m=/(?:uye isyeri|isyeri)\s*(?:adi)?\s*[:-]\s*([^,;\n]{2,40}?)(?=\s*(?:,|;|\.\s|\btarih|\btutar|\d{1,2}[./]\d{1,2}[./]|\d+[.,]\d{2}\s*(?:tl|try)|$))/.exec(f)))cands.push([m.index+m[0].indexOf(m[1]),m[1].length]);
+    // E-posta tablosu satırları birleşince ("Üye İşyeri: TURKCELL ODEME Kart: **** 4359 Tarih: …") ad, sonraki etiketten önce biter
+    if((m=/(?:uye isyeri|isyeri)\s*(?:adi)?\s*[:-]\s*([^,;\n]{2,40}?)(?=\s*(?:,|;|\.\s|\btarih|\btutar|\d{1,2}[./]\d{1,2}[./]|\d+[.,]\d{2}\s*(?:tl|try)|\s(?:kart(?: no| numarasi)?|islem(?: tipi| turu| tarihi| tutari)?|saat|kalan\w*|kullanilabilir\w*|limit\w*|referans\w*|aciklama|taksit\w*|para birimi)\s*:|$))/.exec(f)))cands.push([m.index+m[0].indexOf(m[1]),m[1].length]);
     if((m=/([^\s,.:;][^,:;\n]{1,48}?)\s+(?:uye\s+)?(?:isyerinde|isyerinden|isyerine|firmasindan|magazasinda|magazasindan)/.exec(f)))cands.push([m.index,m[1].length]);
     // Ek: -den/-de/-te, yönelme -ye/-ne/-e ("YEMEKSEPETI'ne", "STEAM'e"), -nden/-nde
     var re=/([a-z0-9][a-z0-9 &.*\/-]{1,48}?)'(?:nden|ndan|nde|nda|den|dan|ten|tan|de|da|te|ta|ye|ya|ne|na|e|a)\b/g;while((m=re.exec(f)))cands.push([m.index,m[1].length]);
@@ -7091,7 +7092,7 @@ App.BankSms=(function(){
       ' * Kurulum: üstte "kur" seçiliyken ▶ Çalıştır\'a basıp izin verin. Bir daha çalıştırmanız gerekmez.',
       ' */',
       'var BAGLANTI = \''+String(u).replace(/[\\'\r\n]/g,'')+'\';   // gizli: kimseyle paylaşmayın',
-      'var ARAMA = \'from:akbank newer_than:2d\';   // başka banka için: \'(from:akbank OR from:yapikredi) newer_than:2d\'',
+      'var ARAMA = \'(from:akbank OR from:yapikredi) newer_than:2d\';   // başka banka için parantez içine ekleyin: OR from:garanti',
       '',
       'function kur() {',
       '  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === \'kontrolEt\') ScriptApp.deleteTrigger(t); });',
@@ -7187,16 +7188,16 @@ App.BankSms=(function(){
   function mailCopy(which){var u=mailUrl();if(!u)return;if(which==='manifest')_copyText(MANIFEST,'Ayar dosyası kopyalandı: appsscript.json\'a yapıştırın.','mailManifestTxt');else _copyText(mailScript(u),'Kod kopyalandı: Kod.gs\'ye yapıştırın.','mailCodeTxt')}
   function mailGuide(){
     var u=mailUrl();if(!u)return;
-    var steps=['Bilgisayarda (telefonda zor) <b>script.google.com</b> → Akbank e-postalarının geldiği Google hesabıyla gir → <b>Yeni proje</b>. Adını <b>Aile Kasası</b> yapabilirsin.','Soldaki ⚙️ <b>Proje Ayarları</b> → <b>"appsscript.json" manifest dosyasını düzenleyicide göster</b> kutusunu işaretle.','Soldaki <b>&lt;&gt; Düzenleyici</b> → <b>appsscript.json</b>: içindekini sil, aşağıdaki <b>1) Ayar Dosyasını Kopyala</b> ile kopyaladığını yapıştır.','<b>Kod.gs</b>: içindekini sil, <b>2) Kodu Kopyala</b> ile kopyaladığını yapıştır → 💾 <b>Kaydet</b>.','Üstteki işlev listesinde <b>kur</b> seçiliyken <b>▶ Çalıştır</b>.','İzin penceresi: hesabını seç → "Google bu uygulamayı doğrulamadı" → <b>Gelişmiş</b> → <b>Aile Kasası (güvenli değil) projesine git</b> → <b>İzin ver</b>. Betik senin; yalnız e-postaları <b>okuma</b> izni ister, silemez, gönderemez.','Bitti. Uygulamada "✓ Gmail bağlantısı çalışıyor" görünür; bundan sonra her 5 dakikada bir yeni Akbank e-postası aranır.'];
+    var steps=['Bilgisayarda (telefonda zor) <b>script.google.com</b> → banka e-postalarının (Akbank, Yapı Kredi) geldiği Google hesabıyla gir → <b>Yeni proje</b>. Adını <b>Aile Kasası</b> yapabilirsin.','Soldaki ⚙️ <b>Proje Ayarları</b> → <b>"appsscript.json" manifest dosyasını düzenleyicide göster</b> kutusunu işaretle.','Soldaki <b>&lt;&gt; Düzenleyici</b> → <b>appsscript.json</b>: içindekini sil, aşağıdaki <b>1) Ayar Dosyasını Kopyala</b> ile kopyaladığını yapıştır.','<b>Kod.gs</b>: içindekini sil, <b>2) Kodu Kopyala</b> ile kopyaladığını yapıştır → 💾 <b>Kaydet</b>.','Üstteki işlev listesinde <b>kur</b> seçiliyken <b>▶ Çalıştır</b>.','İzin penceresi: hesabını seç → "Google bu uygulamayı doğrulamadı" → <b>Gelişmiş</b> → <b>Aile Kasası (güvenli değil) projesine git</b> → <b>İzin ver</b>. Betik senin; yalnız e-postaları <b>okuma</b> izni ister, silemez, gönderemez.','Bitti. Uygulamada "✓ Gmail bağlantısı çalışıyor" görünür; bundan sonra her 5 dakikada bir yeni Akbank e-postası aranır.'];
     var div=document.createElement('div');div.id='mailGuideHolder';
     div.innerHTML='<div class="modal-bd show" onclick="if(event.target===this)App.UI.closeModal(\'mailGuideHolder\')"><div class="modal"><div class="modal-title">📧 Gmail → Aile Kasası</div>'+
-      '<div class="set-sub" style="margin-bottom:8px">Bankanın işlem e-postaları (ör. Akbank) uygulamaya kendiliğinden işlenir; telefon kapalı olsa da çalışır. Hareketler <b>'+esc((App.Users.get(S.settings().activeUser)||{}).name||'')+'</b> adına kaydedilir. Koddaki bağlantı gizlidir; kimseyle paylaşmayın.</div>'+
+      '<div class="set-sub" style="margin-bottom:8px">Bankanın işlem e-postaları (Akbank, Yapı Kredi) uygulamaya kendiliğinden işlenir; telefon kapalı olsa da çalışır. Hareketler <b>'+esc((App.Users.get(S.settings().activeUser)||{}).name||'')+'</b> adına kaydedilir. Koddaki bağlantı gizlidir; kimseyle paylaşmayın.</div>'+
       '<ol class="sms-steps">'+steps.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ol>'+
       '<div class="f"><label for="mailManifestTxt" style="text-transform:none">1) appsscript.json</label><textarea id="mailManifestTxt" readonly rows="4" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:10px;color:var(--txt);font-family:monospace;font-size:.82rem;line-height:1.4;white-space:pre;overflow:auto;resize:vertical">'+esc(MANIFEST)+'</textarea></div>'+
       '<div class="set-actions" style="margin:6px 0 10px"><button class="btn btn-sm btn-primary" id="mailManifestBtn" onclick="App.BankSms.mailCopy(\'manifest\')">📋 1) Ayar Dosyasını Kopyala</button></div>'+
       '<div class="f"><label for="mailCodeTxt" style="text-transform:none">2) Kod.gs</label><textarea id="mailCodeTxt" readonly rows="6" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:10px;color:var(--txt);font-family:monospace;font-size:.82rem;line-height:1.4;white-space:pre;overflow:auto;resize:vertical">'+esc(mailScript(u))+'</textarea></div>'+
       '<div class="set-actions" style="margin:6px 0 10px"><button class="btn btn-sm btn-primary" onclick="App.BankSms.mailCopy(\'code\')">📋 2) Kodu Kopyala</button></div>'+
-      '<div class="set-sub">• Google ekranlarındaki adlar küçük farklarla çıkabilir. • "Gmail is not defined" hatası çıkarsa: soldaki <b>Hizmetler +</b> → <b>Gmail API</b> → <b>Ekle</b>, sonra yeniden ▶ Çalıştır. • Başka bankanın e-postaları için koddaki ARAMA satırına eklenebilir. • E-postanın yalnız işlem satırları (tutar, işyeri, kart) saklanır; selamlama, imza, reklam ve yasal metin kaydedilmez. • Kampanya e-postaları işlem sayılmaz.</div>'+
+      '<div class="set-sub">• Google ekranlarındaki adlar küçük farklarla çıkabilir. • "Gmail is not defined" hatası çıkarsa: soldaki <b>Hizmetler +</b> → <b>Gmail API</b> → <b>Ekle</b>, sonra yeniden ▶ Çalıştır. • Başka bankanın e-postaları için koddaki ARAMA satırına eklenebilir. • Bir banka başka bir Gmail hesabına yazıyorsa aynı betiği (aynı bağlantıyla) o hesapta da kurun; iki hesaptan gelenler aynı yere işlenir, aynı harcama iki kez kaydedilmez. • E-postanın yalnız işlem satırları (tutar, işyeri, kart) saklanır; selamlama, imza, reklam ve yasal metin kaydedilmez. • Kampanya e-postaları işlem sayılmaz.</div>'+
       '<div class="modal-actions"><button class="btn btn-ghost" onclick="App.UI.closeModal(\'mailGuideHolder\')">Kapat</button></div></div></div>';
     App.UI.mountModal(div,'#mailManifestBtn');
   }
@@ -7211,7 +7212,7 @@ App.BankSms=(function(){
   // Yeniden okuma: okuma kuralları iyileştikçe (RV artar) saklanan banka mesajı yeniden çözülür. Yalnız uygulamanın yazdığı genel not
   // ("Kart harcaması", "Akbank kart harcaması · …", "Banka: gelen para") işyeri adıyla değişir; kategori yalnız kullanıcı değiştirmediyse
   // (category === cat0) güncellenir. Tür, tutar, tarih, hesap değişmez. Elle yazılmış not ve kategoriye dokunulmaz
-  var RV='2',RKEY='ft_reread';
+  var RV='3',RKEY='ft_reread';
   var GEN=/^((([a-z]+ ){0,2}kart harcamasi)|(([a-z]+ ){0,2}hesabindan odeme)|hesaptan odeme|banka: gelen para|giden havale\/eft|gelen havale\/eft)( · [^·]*)?$/;
   function _generic(n){return GEN.test(fold(String(n||'').trim()))}
   function reread(force){

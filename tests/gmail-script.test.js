@@ -86,7 +86,7 @@ srv.listen(0, async () => {
   const m = JSON.parse(manifest);
   eq('manifest scopes: read-only Gmail, outgoing request, trigger', m.oauthScopes.sort(), ['https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/script.external_request', 'https://www.googleapis.com/auth/script.scriptapp']);
   eq('manifest enables the advanced Gmail service, V8', [m.dependencies.enabledAdvancedServices, m.runtimeVersion], [[{ userSymbol: 'Gmail', serviceId: 'gmail', version: 'v1' }], 'V8']);
-  eq('script carries the link once', [code.split(FAKE).length - 1, /var ARAMA = 'from:akbank newer_than:2d';/.test(code)], [1, true]);
+  eq('script carries the link once', [code.split(FAKE).length - 1, /var ARAMA = '\(from:akbank OR from:yapikredi\) newer_than:2d';/.test(code)], [1, true]);
   eq('script uses no write/delete Gmail call', /Messages\.(trash|delete|modify|send|batch)|GmailApp|MailApp/.test(code), false);
   { const gx = google(() => ({ code: 200, text: '{}' })); vm.runInContext(evil, gx.ctx);
     eq('a link with quotes/newlines cannot break out of the string', [vm.runInContext('BAGLANTI', gx.ctx), gx.st.triggers.length, gx.st.posts.length], ["https://x/v1/sms/a;kur();//var y=1", 0, 0]); }
@@ -98,7 +98,7 @@ srv.listen(0, async () => {
   vm.runInContext('kur()', g.ctx);
   eq('kur: one 5-minute trigger for kontrolEt', g.st.triggers.map(t => [t.getHandlerFunction(), t.minutes]), [['kontrolEt', 5]]);
   eq('kur: sends a connection test first', [g.st.posts[0].url, /^AILEKASASI-TEST 1,00 TL \d+$/.test(g.st.posts[0].body.text), g.st.posts[0].body.source], [FAKE, true, undefined]);
-  eq('search query', g.st.queries[0], ['me', 'from:akbank newer_than:2d', 50]);
+  eq('search query', g.st.queries[0], ['me', '(from:akbank OR from:yapikredi) newer_than:2d', 50]);
   const mails = g.st.posts.slice(1);
   eq('every e-mail posted as JSON with its Gmail id', mails.map(p => [p.body.id, p.body.source, p.method, p.type, p.mute]), [['m1', 'email', 'post', 'application/json', true], ['m2', 'email', 'post', 'application/json', true], ['m3', 'email', 'post', 'application/json', true], ['m4', 'email', 'post', 'application/json', true]]);
   const t1 = mails[0].body.text;
