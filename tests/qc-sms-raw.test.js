@@ -87,6 +87,38 @@ srv.listen(0, async () => {
     eq('aynı gruptan sonraki harcama doğrudan Ev ve Bakım', await page.evaluate(() => [S.rules().map(r => r.value), S.txns().find(t => t.amount === 300).category]), [['Elektronik esya'], 'Ev ve Bakım']);
   }
 
+  // 5) Gerçek Akbank e-postası ve Yapı Kredi SMS'i; grup biçimleri; e-postadaki genel kayıt SMS'teki işyeri adıyla zenginleşir
+  {
+    const ACC5 = [{ id: 'ag', name: 'Akbank Axess Gold', type: 'card', owner: 'shared', balance: 0, openingBalance: 0, ts: 1, last4: '1483', limit: 30000 },
+      { id: 'wp', name: 'World Platinum', type: 'card', owner: 'shared', balance: 0, openingBalance: 0, ts: 1, last4: '2947', limit: 30000 }];
+    await load({ pf_s: S0(), pf_a: ACC5, pf_t: [], pf_sq: [], pf_ru: [] });
+    const MAIL = g => 'AKBANK HABERCİ\nKredi kartı harcamanız\n1483 ile biten Axess Asıl, ' + g + ' olarak yapılmıştır. 5,930.56 TL limitiniz kalmıştır.\nE-posta tarihi: 18.10.2027 16:34';
+    const P = t => page.evaluate(t => { const p = App.BankSms.parse(t, Date.now()); return [p.type, p.amount, p.last4, p.merchant, p.group]; }, t);
+    eq('Akbank e-postası (gerçek): grup okunur, işyeri yok', await P(MAIL('967.88 TL tutarında BENZIN ISTASYONU harcaması temassız')), ['expense', 967.88, '1483', '', 'BENZIN ISTASYONU']);
+    eq('Yapı Kredi SMS (gerçek): işyeri ve kart', await P("2947 ile biten kartinizla BIM BIM-T377-KARACAOGLAN firmasindan 1.228,45 TL islem yapilmistir. Kullanilabilir limit : 2.857,69 TL Tarih:28.11.2026 Saat:17:44 B016"), ['expense', 1228.45, '2947', 'BIM BIM-T377-KARACAOGLAN', '']);
+    eq('grup "/" içerir', (await P(MAIL('2,211.08 TL tutarında ELEKTRONIK/BEYAZ ESYA harcaması internet üzerinden')))[4], 'ELEKTRONIK/BEYAZ ESYA');
+    eq('grup "&" içerir', (await P(MAIL('600.00 TL tutarında EGLENCE & HOBI harcaması')))[4], 'EGLENCE & HOBI');
+    eq('aynı kalıpta işyeri (PLAYSTATION) grup sanılmaz', (await P('Akbank: 1483 ile biten kartinizla 4.999,00 TL tutarinda PLAYSTATION harcamasi yapilmistir.')).slice(3), ['PLAYSTATION', '']);
+    eq('"3 ay vadeli" grup ya da işyeri sanılmaz', (await P(MAIL('1,849.65 TL tutarında 3 ay vadeli INTERNET ALISVERIS harcaması internet üzerinden'))).slice(3), ['', 'INTERNET ALISVERIS']);
+    // Önce e-posta (işyeri yok), sonra aynı harcamanın Akbank SMS'i (işyeri var): tek kayıt, not ve kategori SMS'ten
+    const r = await page.evaluate(m => {
+      App.BankSms.ingest([{ id: 51, text: m, label: 'gmailbox_u_a', receivedAt: Date.now() }]);
+      const before = S.txns().map(t => [t.note, t.category]);
+      const res = App.BankSms.ingest([{ id: 52, text: "1483 ile biten kartinizla 18.10.2027 tarihinde SHELL PETROL isyerinde 69,90 TL harcama yapilmistir. Akbank", label: 'abcdefgh_u_a', receivedAt: Date.now() }]);
+      return { before, after: S.txns().map(t => [t.note, t.category, t.via || 'sms']), enriched: res.enriched || 0 };
+    }, MAIL('69.90 TL tutarında harcama'));
+    eq('e-posta işyerini yazmaz: genel kayıt', r.before, [['Akbank kart harcaması', 'Diğer']]);
+    eq('aynı harcamanın SMS\'i gelince tek kayıt, işyeri ve kategori SMS\'ten', [r.after, r.enriched], [[['Shell', 'Ulaşım', 'email']], 1]);
+    // Kullanıcı kategoriyi değiştirdiyse yalnız not değişir
+    const r2 = await page.evaluate(m => {
+      App.BankSms.ingest([{ id: 53, text: m, label: 'gmailbox_u_a', receivedAt: Date.now() }]);
+      const id = S.txns().find(t => t.amount === 290).id; App.Transactions.patch(id, { category: 'Eğlence' });
+      App.BankSms.ingest([{ id: 54, text: "1483 ile biten kartinizla 18.10.2027 tarihinde MIGROS isyerinde 290,00 TL harcama yapilmistir. Akbank", label: 'abcdefgh_u_a', receivedAt: Date.now() }]);
+      return S.txns().filter(t => t.amount === 290).map(t => [t.note, t.category]);
+    }, MAIL('290.00 TL tutarında harcama'));
+    eq('kullanıcının seçtiği kategori korunur, not işyeri adını alır', r2, [['Migros', 'Eğlence']]);
+  }
+
   eq('sayfa hatası yok', errors, []);
   await browser.close(); srv.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

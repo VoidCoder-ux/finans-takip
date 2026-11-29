@@ -1248,7 +1248,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
     <div class="set-sub" style="margin-bottom:12px">Bu cihazdaki tüm işlemler, hesaplar ve ayarlar silinir. Önce yedek almanız önerilir.</div>
     <button class="btn btn-sm btn-ghost" style="border-color:var(--red);color:var(--red)" onclick="App.Settings.wipe()">Tüm Verileri Sil</button>
   </div>
-  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.11.4.8</div>
+  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.11.4.9</div>
 </section>
 
 </main>
@@ -6467,6 +6467,8 @@ App.BankSms=(function(){
       if(!validDate(d))continue;var diff=(new Date(d+'T12:00:00')-r)/864e5;if(diff>1.5||diff<-45)continue;return d}
     return fb;
   }
+  // Bankanın harcama grubu (sektör) sözcükleri: Akbank'ın "tutarında X harcaması" kalıbında X bunlardan birini içeriyorsa gruptur, değilse işyeri
+  var SECTOR=/\b(market|gida|bakkal|akaryakit|benzin|istasyon\w*|petrol|restoran\w*|kafe|cafe|yemek|lokanta|yiyecek|icecek|giyim|aksesuar|ayakkabi|tekstil|moda|elektronik|esya|beyaz|bilgisayar|telefon|egitim|kirtasiye|kitap|okul|saglik|eczane|hastane|optik|medikal|eglence|hobi|oyun|oyuncak|sinema|spor|kultur|sanat|konaklama|otel|tatil|turizm|seyahat|havayolu|ulasim|ulastirma|arac|kiralama|otomotiv|oto|otopark|taksi|telekom\w*|iletisim|fatura|elektrik|dogalgaz|su|abonelik|sigorta|kozmetik|kisisel bakim|guzellik|kuafor|mobilya|dekorasyon|ev|yapi|insaat|hirdavat|bahce|kuyumcu|mucevher|bebek|cocuk|evcil|veteriner|internet|alisveris|perakende|dijital|hizmet\w*|bagis|vergi|kamu|diger|cesitli|muhtelif)\b/;
   // Para aktarımı sözcükleri (havale/EFT/FAST/virman, "para transferi", IBAN'a gönderim, "para geldi")
   var XFER=/\b(eft|fast|havale|virman|transfer\w*|iban)\b|\bpara (geldi|gelmistir|gonderildi|gonderilmistir)/;
   // SMS → {kind:'expense'|'income'|'review'|'ignore'|'test', ...}
@@ -6529,8 +6531,10 @@ App.BankSms=(function(){
     // Kişiden gelen / kişiye giden para ("X tarafından … gelmiştir", "X adına gönderilmiştir"): sözcük olmasa da para aktarımıdır
     if(!o.transfer&&o.party&&!o.salary&&!o.refund&&!o.bk&&!o.depInt&&(o.type==='income'||/(gonderil|aktaril)/.test(f)))o.transfer=true;
     // Akbank "… TL tutarında GIDA VE MARKET harcaması" yazar: işyeri değil harcama grubu; kategoriye çevrilir, işyeri sanılmaz
-    var g=o.bank==='Akbank'&&/tutarinda\s+([a-z][a-z ]{1,40}?)\s+harcamasi/.exec(f);
-    if(g&&!/^(kredi|banka) karti$|^kart$/.test(g[1].trim()))o.group=t.substr(g.index+/^tutarinda\s+/.exec(g[0])[0].length,g[1].length).trim();
+    // Grup "/", "&", "-" içerebilir (ELEKTRONIK/BEYAZ ESYA, EGLENCE & HOBI); önündeki "3 ay vadeli" grup değildir.
+    // Aynı kalıpta işyeri de yazılabilir ("tutarında NETFLIX.COM harcaması", "PLAYSTATION"): yalnız sektör sözcüğü içeren ifade gruptur
+    var g=o.bank==='Akbank'&&/tutarinda\s+(\d{1,2}\s+ay\s+vadeli\s+)?([a-z][a-z0-9 &\/.,+-]{1,48}?)\s+harcamasi/.exec(f);
+    if(g&&!/^(kredi|banka) karti$|^kart$/.test(g[2].trim())&&SECTOR.test(g[2])&&!/\.(com|net|org|tr)\b|\*/.test(g[2]))o.group=t.substr(g.index+/^tutarinda\s+(\d{1,2}\s+ay\s+vadeli\s+)?/.exec(g[0])[0].length,g[2].length).trim();
     if(o.type==='expense'||o.refund)o.merchant=o.group?'':_merchant(t,f);
     if(o.currency!=='TRY'){o.kind='review';o.reason='Yabancı para ('+o.currency+'); TL karşılığını girin'}
     return o;
@@ -6800,6 +6804,9 @@ App.BankSms=(function(){
         if(dp&&_sure(dp,p,note)){res.dupes++;
           // Eş kayıt varsayılan hesaba tahminle yazılmıştı, bu mesaj hesabı kesin söylüyor: kayıt doğru hesaba taşınır (bakiyeyle birlikte)
           if(dp.accGuess&&dp.accGuess===dp.accountId&&accId&&dp.accountId!==accId&&(p.accBy==='last4'||p.accBy==='bank'))App.Transactions.patch(dp.id,{accountId:accId,accGuess:''});
+          // Öbür kanal işyerini yazmamıştı (Akbank e-postası yalnız harcama grubunu yazar), bu mesaj yazıyor (Akbank SMS'i):
+          // kaydın genel notu işyeri adıyla değişir; kategori yalnız kullanıcı değiştirmediyse güncellenir
+          if(dp.src==='sms'&&_generic(dp.note)&&!_generic(note)&&note!==dp.note){var en={note:note};if(cat!==dp.category&&(dp.cat0?dp.category===dp.cat0:dp.category==='Diğer')){en.category=cat;en.cat0=cat}if(!dp.raw&&p.raw)en.raw=String(p.raw).replace(/\s+/g,' ').trim().slice(0,600);App.Transactions.patch(dp.id,en);res.enriched=(res.enriched||0)+1}
           return}
         if(dp){p.kind='review';p.reason='Aynı tutarda elle girilmiş kayıt var ("'+String(dp.note).slice(0,40)+'", '+fd(dp.date)+'). Aynı harcamaysa Yoksay, ayrı harcamaysa Ekle.'}
       }
@@ -7204,7 +7211,7 @@ App.BankSms=(function(){
   // Yeniden okuma: okuma kuralları iyileştikçe (RV artar) saklanan banka mesajı yeniden çözülür. Yalnız uygulamanın yazdığı genel not
   // ("Kart harcaması", "Akbank kart harcaması · …", "Banka: gelen para") işyeri adıyla değişir; kategori yalnız kullanıcı değiştirmediyse
   // (category === cat0) güncellenir. Tür, tutar, tarih, hesap değişmez. Elle yazılmış not ve kategoriye dokunulmaz
-  var RV='1',RKEY='ft_reread';
+  var RV='2',RKEY='ft_reread';
   var GEN=/^((([a-z]+ ){0,2}kart harcamasi)|(([a-z]+ ){0,2}hesabindan odeme)|hesaptan odeme|banka: gelen para|giden havale\/eft|gelen havale\/eft)( · [^·]*)?$/;
   function _generic(n){return GEN.test(fold(String(n||'').trim()))}
   function reread(force){
