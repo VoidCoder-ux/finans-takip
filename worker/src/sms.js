@@ -77,6 +77,13 @@ export function extractEmail(raw, dateMs) {
   return out.join('\n');
 }
 
+// Harcama bildirimi yalnız gerçekleşmiş bir hareket için: tamamlanmış işlem fiili olmalı ("yapılmıştır", "gönderildi", "yatırıldı"…).
+// Reklam ("chip-para kazanın", "indirim"), fatura/ekstre hatırlatması ("son ödeme tarihi", "kesilecektir") ve ret satırlı ticari SMS'e
+// bildirim gitmez; bunlar gelen kutusuna yine girer, uygulama ayrıca ayıklar
+const DONE_RE = /(yapil(di|mistir)|gerceklest(i|irildi|irilmistir)|gerceklesmistir|gonderil(di|mistir)|yatiril(di|mistir)|gel(di|mistir)|cekil(di|mistir)|tahsil edil(di|mistir)|borclandiril(di|mistir)|aktaril(di|mistir)|oden(di|mistir)|iade edil(di|mistir))/;
+const AD_RE = /(kampanya|cekilis|smsistemiyorum|sms (almak|iptal)|ret.{0,25}(yaz|gonder)|ret icin|katil(im|mak) icin|son gun)/;
+export function isMovement(text) { const f = fold(text); return DONE_RE.test(f) && !AD_RE.test(f); }
+
 export function screenSms(text) {
   const t = String(text || '').replace(/\u0000/g, '').trim();
   if (!t) return { ok: false, reason: 'empty' };
@@ -158,7 +165,7 @@ export async function postSms(env, key, request, now = Date.now()) {
   await mark('stored');
   await env.DB.prepare('INSERT INTO sms_inbox (vault_id, label, text, text_hash, received_at) VALUES (?, ?, ?, ?, ?)').bind(row.vault_id, row.label, s.text, hash, now).run();
   if (seenHash) await env.DB.prepare('INSERT OR IGNORE INTO sms_seen (hash, vault_id, at) VALUES (?, ?, ?)').bind(seenHash, row.vault_id, now).run();
-  return { status: 200, body: { stored: true }, vault: row.vault_id, test: s.text.toLowerCase().includes('ailekasasi-test') };
+  return { status: 200, body: { stored: true }, vault: row.vault_id, test: s.text.toLowerCase().includes('ailekasasi-test'), move: isMovement(s.text) };
 }
 
 // Kasa sahibi (Bearer kasa belirteci) uçları: /v1/vault/:id/sms-key/:label (PUT/DELETE), /v1/vault/:id/inbox (GET), /inbox/ack (POST)

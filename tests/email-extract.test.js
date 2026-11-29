@@ -22,6 +22,18 @@ function eq(label, a, e) { const ok = JSON.stringify(a) === JSON.stringify(e); o
   eq('yalnız kampanya: alınmaz', extractEmail(mail('Akbank <kampanya@akbank.com>', 'Size özel fırsat!', "<p>Axess kartınızla market alışverişlerinizde 250 TL'ye varan chip-para kazanın!</p>"), at), '');
   // Düz işlem e-postası değişmez
   eq('düz işlem e-postası', X('Akbank <bilgi@akbank.com>', 'Harcama', "<p>1234 ile biten Axess kartınızla MIGROS'tan 245,90 TL harcama yapılmıştır.</p>"), ['Akbank', 'Harcama', "1234 ile biten Axess kartınızla MIGROS'tan 245,90 TL harcama yapılmıştır.", 'E-posta tarihi: 18.11.2026 12:30']);
+  // Harcama bildirimi yalnız gerçekleşmiş harekete (isMovement): gerçek örnekler ve kullanıcının yok sayılan reklam SMS'leri
+  const { isMovement } = await import(pathToFileURL(path.join(__dirname, '..', 'worker', 'src', 'sms.js')).href);
+  const real = ['3141 ile biten kartinizla BIM BIM-T101-MERKEZ firmasindan 1.228,45 TL islem yapilmistir. Kullanilabilir limit : 2.857,69 TL Tarih:28.11.2026 Saat:17:44 B016',
+    'AKBANK HABERCİ\nKredi kartı harcamanız\n5358 ile biten Axess Asıl, 967.88 TL tutarında BENZIN ISTASYONU harcaması temassız olarak yapılmıştır. 5,930.56 TL limitiniz kalmıştır.',
+    'Hesabiniza 18.11.2026 tarihinde 45.000,00 TL MAAS ODEMESI yatirilmistir.', 'Hesabinizdan MEHMET KAYA adina 3.000 TL EFT gonderilmistir.'];
+  const ads = ['5550000000 nolu hattiniza ait 20.11.2026 tarihli faturaniz 297 TL olup son odeme tarihi 01.12.2026 dir. Odeme yaptiysaniz dikkate almayiniz. B002',
+    "Degerli Akbankli, emekli yakinlariniza hediyenizi hazirladik ve maas promosyonlarini 35.000 TL'ye cikardik. 20.000 TL chip-para kazansinlar. Ucretsiz SMS almak istemiyorsaniz 'smsistemiyorum' yazip 8885'e gonderebilirsiniz.",
+    'Degerli Akbankli, bireysel kredi kartiniz ile yapacaginiz toplam 5.000 TL ve uzeri akaryakit harcamaniza 250 TL chip-para sizi bekliyor. Son gun: 30 Kasim.',
+    "KOD: SUPER250! Trendyol'da 2000 TL ve üzeri alışverişine 250 TL indirim! SMS iptal için TYR yazıp 6235'e gönder. B002",
+    "11.11'e Özel 1 ALANA 1 BEDAVA fırsatı, her 2.500 TL'lik alışverişine çekiliş hakkı kazanabilirsin! Ret: FLO>3525"];
+  eq('gerçekleşmiş hareket: bildirim', real.map(isMovement), [true, true, true, true]);
+  eq('reklam ve fatura hatırlatması: bildirim yok', ads.map(isMovement), [false, false, false, false, false]);
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })();

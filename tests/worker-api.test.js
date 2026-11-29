@@ -75,14 +75,19 @@ async function api(method, path, token, body, extra) { // extra: ek başlıklar
     await api('POST', '/v1/sms/' + key, null, { text: 'AILEKASASI-TEST 1,00 TL ' + Date.now() });
     await new Promise(r => setTimeout(r, 800));
     eq('connection test message: no spend push', hits.length, 0);
-    await api('POST', '/v1/sms/' + key, null, { text: '8191 ile biten kartinizla BIM firmasindan 752,50 TL islem yapilmistir.' });
+    // Reklam ve fatura hatırlatması gelen kutusuna girer ama bildirim atılmaz
+    await api('POST', '/v1/sms/' + key, null, { text: "Degerli Akbankli, kartiniz ile yapacaginiz 5.000 TL ve uzeri harcamaniza 250 TL chip-para sizi bekliyor. Son gun: 30 Kasim. Ucretsiz SMS almak istemiyorsaniz 'smsistemiyorum' yazip 8885'e gonderebilirsiniz." });
+    await api('POST', '/v1/sms/' + key, null, { text: '5550000000 nolu hattiniza ait faturaniz 297 TL olup son odeme tarihi 01.12.2026 dir. B002' });
+    await new Promise(r => setTimeout(r, 800));
+    eq('campaign / bill reminder: no spend push', hits.length, 0);
+    await api('POST', '/v1/sms/' + key, null, { text: '5926 ile biten kartinizla BIM firmasindan 752,50 TL islem yapilmistir.' });
     await new Promise(r => setTimeout(r, 1000));
     eq('bank message: spend push only to opted-in device, no payload, 1h TTL', hits.map(x => [x.url, x.len, x.ttl]), [['/sub/spend', '0', '3600']]);
     eq('push-kind says spend', await api('POST', '/v1/push-kind', null, { endpoint: ep + '/sub/spend' }).then(r => r.body.kind), 'spend');
     hits.length = 0;
-    await api('POST', '/v1/sms/' + key, null, { text: '8191 ile biten kartinizla A101 firmasindan 99,90 TL islem yapilmistir.' });
+    await api('POST', '/v1/sms/' + key, null, { text: '5926 ile biten kartinizla A101 firmasindan 99,90 TL islem yapilmistir.' });
     await new Promise(r => setTimeout(r, 800));
-    eq('second message within a minute: no second push', hits.length, 0);
+    eq('second message within 10 minutes: no second push', hits.length, 0);
   }
   // Anlık eşitleme: WebSocket (belirteç alt protokolde); yazan cihaza değil diğerlerine {version} haberi
   if (typeof WebSocket !== 'undefined' && cfg.live) {

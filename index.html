@@ -1248,7 +1248,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
     <div class="set-sub" style="margin-bottom:12px">Bu cihazdaki tüm işlemler, hesaplar ve ayarlar silinir. Önce yedek almanız önerilir.</div>
     <button class="btn btn-sm btn-ghost" style="border-color:var(--red);color:var(--red)" onclick="App.Settings.wipe()">Tüm Verileri Sil</button>
   </div>
-  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.11.4.11</div>
+  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.11.4.12</div>
 </section>
 
 </main>
@@ -2707,6 +2707,9 @@ App.Transactions=(function(){
     return{income:roundMoney(income),expense:roundMoney(expense),count}
   }
   function catTotals(month,upto,base){return catNet(month,upto,base).cats}
+  // Ay gerçekten takip edildi mi: kaydı yalnız hesap/kart eklenmeden önceki ekstre satırlarından (preOpen) oluşan ay eksiktir
+  // (yalnız kartın harcamaları var; kira, maaş, faturalar yok). Böyle aylar ortalamalara ve "son 3 ay" kıyaslarına katılmaz
+  function tracked(month){var today=td(),real=false;S.txns().some(function(t){if(isTransfer(t)||t.date.slice(0,7)!==month||t.date>today||t.preOpen)return false;real=true;return true});return real}
   // Tarih aralığında kategori harcaması (haftalık/yıllık bütçe): catNet ile aynı kural, iade kendi kategorisinden düşer; bugünden sonrası sayılmaz
   function catRange(from,to){
     var out={},ref={},today=td(),lim=to<today?to:today;
@@ -3002,7 +3005,7 @@ App.Transactions=(function(){
     };
     reader.readAsText(file,'utf-8');
   }
-  return{split,splitOpen,splitRow,splitCalc,splitSave,add,addPlan,edit,remove,purge,restore,deletedMatch,refreshAll:_refresh,clearFilters,createTransfer,toTransfer,autoPair,counterpart,splitLoan,unsplitLoan,addInternal,addExpense,patch,reconcileInstallments,monthTotals,catTotals,catNet,catRange,moneyFlow,orphanTransfers,guessRefCat,last6,allTimeTotals,renderSummaryMetrics,renderList,renderRecent,exportCSV,importCSV,importCSVFile,statementPeriod,setView,calNav,calPick}
+  return{split,splitOpen,splitRow,splitCalc,splitSave,add,addPlan,edit,remove,purge,restore,deletedMatch,refreshAll:_refresh,clearFilters,createTransfer,toTransfer,autoPair,counterpart,splitLoan,unsplitLoan,addInternal,addExpense,patch,reconcileInstallments,monthTotals,catTotals,tracked,catNet,catRange,moneyFlow,orphanTransfers,guessRefCat,last6,allTimeTotals,renderSummaryMetrics,renderList,renderRecent,exportCSV,importCSV,importCSVFile,statementPeriod,setView,calNav,calPick}
 })();
 
 App.Recurring=(function(){
@@ -3910,7 +3913,7 @@ App.Split=(function(){
   // grubun limitleri aynı oranda azaltılır; aşmıyorsa limit ortalamadır. Kredi/kart/borç ödemesi kısılamaz: hedeften önce düşülür
   function plan(){
     var cur=tm(),inc=0,ni=0,nm=0,tot={},ms=[];
-    for(var i=1;i<=3;i++){var m=shiftMonth(cur,-i),t=App.Transactions.monthTotals(m);if(!t.count)continue;nm++;ms.push(m);if(t.income>0){inc+=t.income;ni++}
+    for(var i=1;i<=3;i++){var m=shiftMonth(cur,-i),t=App.Transactions.monthTotals(m);if(!t.count||!App.Transactions.tracked(m))continue;nm++;ms.push(m);if(t.income>0){inc+=t.income;ni++}
       var c=_split(App.Transactions.catTotals(m,undefined,true),_goalByCat(m));Object.keys(c).forEach(function(k){tot[k]=(tot[k]||0)+c[k][0]})}
     if(!ni)return null;
     inc=roundMoney(inc/ni);var r=rates(),b=S.budgets(),G={need:{items:[],fixed:0},want:{items:[],fixed:0}},rows=[];
@@ -3974,7 +3977,7 @@ App.Health=(function(){
     return roundMoney(sp.need-k+Math.max(k+prin,App.Loans?App.Loans.dueIn(m):0));
   }
   // Son 3 tam ayın (kaydı olan aylar) zorunlu gider ortalaması; back: kaç ay geriden
-  function essentialAvg(back){var cur=shiftMonth(tm(),-(back||0)),s=0,n=0;for(var i=1;i<=3;i++){var m=shiftMonth(cur,-i);if(!App.Transactions.monthTotals(m).count)continue;s+=essential(m);n++}return{avg:n?roundMoney(s/n):0,months:n}}
+  function essentialAvg(back){var cur=shiftMonth(tm(),-(back||0)),s=0,n=0;for(var i=1;i<=3;i++){var m=shiftMonth(cur,-i);if(!App.Transactions.monthTotals(m).count||!App.Transactions.tracked(m))continue;s+=essential(m);n++}return{avg:n?roundMoney(s/n):0,months:n}}
   function _existed(a,D,all){var end=new Date(D+'T23:59:59').getTime();return!(a.ts>1e12&&a.ts>end)||all.some(function(t){return t.accountId===a.id&&t.date<=D})}
   // back=0: bugün (son 3 tam ay + bugünkü bakiyeler); back=1: geçen ayın sonundaki hâli
   function compute(back){
@@ -3982,7 +3985,7 @@ App.Health=(function(){
     var r={back:back,date:D,months:M,items:[]},add=function(o){r.items.push(o)};
     // 1) Birikim oranı: Σ birikim / Σ gelir (gelir kaydı olan aylar); hedef 50/30/20'deki birikim oranı
     var inc=0,sav=0,ni=0,exp=0,ne=0,debtPay=0;
-    M.forEach(function(m){var t=App.Transactions.monthTotals(m);if(t.count){exp+=essential(m);ne++}if(!(t.income>0))return;ni++;inc+=t.income;sav+=App.Split.compute(m).save;
+    M.forEach(function(m){var t=App.Transactions.monthTotals(m);if(t.count&&App.Transactions.tracked(m)){exp+=essential(m);ne++}if(!(t.income>0))return;ni++;inc+=t.income;sav+=App.Split.compute(m).save;
       var c=App.Transactions.catTotals(m);debtPay+=Math.max((c['Kredi Ödemesi']||0)+(c['Borç Ödemesi']||0),App.Loans?App.Loans.dueIn(m):0)});
     var tg=App.Split.rates().save||20;
     if(ni){var rate=sav/inc*100,avgInc=inc/ni,gap=roundMoney(Math.max(0,(tg/100*inc-sav)/ni));
@@ -4669,7 +4672,7 @@ App.YearCost=(function(){
     S.txns().forEach(function(t){if(isTransfer(t)||t.type!=='expense'||t.date.slice(0,7)!==m||t.date>today||(base&&t.oneoff))return;if((t.tags||[]).some(function(g){return g.toLocaleLowerCase('tr-TR')===tg}))s+=t.amount});
     return roundMoney(s);
   }
-  function _hist(){var cur=tm(),out=[];for(var i=1;i<=3;i++){var m=shiftMonth(cur,-i);if(App.Transactions.monthTotals(m).count)out.push(m)}return out}
+  function _hist(){var cur=tm(),out=[];for(var i=1;i<=3;i++){var m=shiftMonth(cur,-i);if(App.Transactions.monthTotals(m).count&&App.Transactions.tracked(m))out.push(m)}return out}
   function compute(key){
     var cur=tm(),hm=_hist(),ms=hm.map(function(m){return{m:m,v:_sum(key,m,true)}}),n=ms.length,tot=ms.reduce(function(s,x){return s+x.v},0);
     var allExp=hm.reduce(function(s,m){return s+App.Transactions.monthTotals(m,undefined,true).expense},0),last12=0;
@@ -6485,7 +6488,7 @@ App.BankSms=(function(){
   var LEGAL=/\s+(tic|ticaret|san|sanayi|a\.?\s?s|as|ltd|sti|gida|pazarlama|magazacilik|hiz|hizmetleri|tur|turizm|ins|insaat|dis|ve)\.?(\s.*)?$/;
   function _merchant(t,f){
     var m,cands=[];
-    // E-posta tablosu satırları birleşince ("Üye İşyeri: TURKCELL ODEME Kart: **** 4359 Tarih: …") ad, sonraki etiketten önce biter
+    // E-posta tablosu satırları birleşince ("Üye İşyeri: TURKCELL ODEME Kart: **** 6264 Tarih: …") ad, sonraki etiketten önce biter
     if((m=/(?:uye isyeri|isyeri)\s*(?:adi)?\s*[:-]\s*([^,;\n]{2,40}?)(?=\s*(?:,|;|\.\s|\btarih|\btutar|\d{1,2}[./]\d{1,2}[./]|\d+[.,]\d{2}\s*(?:tl|try)|\s(?:kart(?: no| numarasi)?|islem(?: tipi| turu| tarihi| tutari)?|saat|kalan\w*|kullanilabilir\w*|limit\w*|referans\w*|aciklama|taksit\w*|para birimi)\s*:|$))/.exec(f)))cands.push([m.index+m[0].indexOf(m[1]),m[1].length]);
     if((m=/([^\s,.:;][^,:;\n]{1,48}?)\s+(?:uye\s+)?(?:isyerinde|isyerinden|isyerine|firmasindan|magazasinda|magazasindan)/.exec(f)))cands.push([m.index,m[1].length]);
     // Ek: -den/-de/-te, yönelme -ye/-ne/-e ("YEMEKSEPETI'ne", "STEAM'e"), -nden/-nde
@@ -7720,7 +7723,7 @@ App.Insights=(function(){
     var cn=App.Transactions.catNet(month);cats=cn.cats;
     // Son 3 ayın ortalaması (hareket olan aylar)
     // Tek seferlik giderler (oneoff) ortalamaya, tempoya ve kategori artışlarına katılmaz; toplamlarda kalır
-    var hist=[];for(var i=1;i<=3;i++){var hm=_shift(month,-i),h=_flows(hm);if(!h.length)continue;var he=0,hi=0,hc=App.Transactions.catTotals(hm,undefined,true);h.forEach(function(t){if(t.oneoff)return;if(isRefund(t))he-=t.amount;else if(t.type==='income')hi+=t.amount;else he+=t.amount});hist.push({month:hm,income:hi,expense:he,cats:hc})}
+    var hist=[];for(var i=1;i<=3;i++){var hm=_shift(month,-i),h=_flows(hm);if(!h.length||!App.Transactions.tracked(hm))continue;var he=0,hi=0,hc=App.Transactions.catTotals(hm,undefined,true);h.forEach(function(t){if(t.oneoff)return;if(isRefund(t))he-=t.amount;else if(t.type==='income')hi+=t.amount;else he+=t.amount});hist.push({month:hm,income:hi,expense:he,cats:hc})}
     var oneoffs=tx.filter(function(t){return t.oneoff&&t.type==='expense'}),ooSum=roundMoney(oneoffs.reduce(function(s,t){return s+t.amount},0)),baseCats=ooSum>0.009?App.Transactions.catTotals(month,undefined,true):cats;
     var avgExp=hist.length?roundMoney(hist.reduce(function(s,h){return s+h.expense},0)/hist.length):0,avgInc=hist.length?roundMoney(hist.reduce(function(s,h){return s+h.income},0)/hist.length):0;
     var avgCats={};hist.forEach(function(h){Object.keys(h.cats).forEach(function(k){_add(avgCats,k,h.cats[k]/hist.length)})});
@@ -8781,16 +8784,23 @@ App.Cards=(function(){
     App.UI.closeModal('cardPayHolder');renderAllViews();App.UI.toast(fmt(amt)+' ödeme kaydedildi: '+src.name+' → '+a.name+(date>td()?' ('+fd(date)+' için planlandı)':''),'ok');
   }
   // Özet: kart borcuna dokununca tüm kartlar
-  // Kart borcunun gidişi: her ay karta harcanan − karta ödenen (borcun aylık net değişimi). Son 3 tam ay (ilk kartın eklendiği aydan
-  // önceki aylar sayılmaz) ve bu ay şimdiye kadar. Ortalama artış ≥500 TL ve ayların çoğunda artış varsa "büyüyor"; kalan limit bu hızla ne zaman dolar
+  // Kart borcunun gidişi: her ay karta harcanan − karta ödenen (borcun aylık net değişimi). Kart eklenmeden önceki ekstre satırları (preOpen)
+  // sayılmaz: onlar açılış borcunun içindedir. Kartların eklendiği ay eksiktir (ayın 1'inde eklenmediyse) ve sayılmaz; son 3 tam ay ve bu ay
+  // şimdiye kadar. "Büyüyor" için en az 2 tam ay, ortalama artış ≥500 TL ve ayların çoğunda artış gerekir; kalan limit bu hızla ne zaman dolar
+  function _net(m){
+    var today=td(),ids={},sp=0,pd=0;cards().forEach(function(a){ids[a.id]=1});
+    S.txns().forEach(function(t){if(!ids[t.accountId]||t.date.slice(0,7)!==m||t.date>today||t.preOpen)return;
+      if(_isPay(t)){if(isBalanceApplied(t,today))pd+=t.amount}else if(!isTransfer(t))sp+=flowOf(t).exp});
+    return{m:m,net:roundMoney(sp-pd),spent:roundMoney(sp),paid:roundMoney(pd)};
+  }
   function trend(){
     var l=cards();if(!l.length)return null;
-    var first=l.map(function(a){return _since(a)}).filter(Boolean).sort()[0]||'',cur=tm(),start=first?first.slice(0,7):'',pts=[];
-    for(var k=3;k>=1;k--){var m=shiftMonth(cur,-k);if(start&&m<start)continue;var f=monthFlow(m);pts.push({m:m,net:roundMoney(f.spent-f.paid),spent:f.spent,paid:f.paid})}
-    var fc=monthFlow(cur),avail=0,seen={},lim=0;
+    var first=l.map(function(a){return _since(a)}).filter(Boolean).sort()[0]||'',cur=tm(),start=first?(first.slice(8)==='01'?first.slice(0,7):shiftMonth(first.slice(0,7),1)):'',pts=[];
+    for(var k=3;k>=1;k--){var m=shiftMonth(cur,-k);if(start&&m<start)continue;pts.push(_net(m))}
+    var fc=_net(cur),avail=0,seen={},lim=0;
     l.forEach(function(a){var i=info(a);if(!i||!i.limit||seen[i.rootId])return;seen[i.rootId]=1;avail+=Math.max(0,i.avail);lim+=i.limit});
     var debt=roundMoney(l.reduce(function(s,a){return s+Math.max(0,-(a.balance||0))},0)),avg=pts.length?roundMoney(pts.reduce(function(s,p){return s+p.net},0)/pts.length):null;
-    var up=pts.filter(function(p){return p.net>0.009}).length,growing=avg!==null&&avg>=500&&up>=Math.min(2,pts.length),shrinking=avg!==null&&avg<=-500;
+    var up=pts.filter(function(p){return p.net>0.009}).length,growing=pts.length>=2&&avg>=500&&up>=2,shrinking=pts.length>=2&&avg<=-500;
     return{points:pts,current:{m:cur,net:roundMoney(fc.spent-fc.paid),spent:fc.spent,paid:fc.paid},avg:avg,growing:growing,shrinking:shrinking,debt:debt,avail:roundMoney(avail),limit:roundMoney(lim),
       monthsToFull:growing&&lim>0?avail/avg:null};
   }
@@ -8801,7 +8811,7 @@ App.Cards=(function(){
     tr=tr||trend();if(!tr)return'';var pts=tr.points.map(function(p){return _mon(p.m)+' '+_sgn(p.net)}).join(' · ');
     if(tr.growing)return'<div class="ccb-trend neg">📈 Kart borcu ayda ortalama <b>'+fmt(tr.avg)+'</b> büyüyor ('+pts+')'+(tr.monthsToFull!==null?'. Bu hızla kalan limit ('+fmt(tr.avail)+') '+_when(tr.monthsToFull)+' dolar.':'.')+'</div>';
     if(tr.shrinking)return'<div class="ccb-trend pos">📉 Kart borcu ayda ortalama <b>'+fmt(-tr.avg)+'</b> azalıyor ('+pts+') ✓</div>';
-    var c=tr.current;return'<div class="ccb-trend">Kart borcu bu ay '+_sgn(c.net)+' (harcanan '+fmt(c.spent)+' · ödenen '+fmt(c.paid)+')'+(pts?' · önceki aylar: '+pts:'')+'</div>';
+    var c=tr.current;return'<div class="ccb-trend'+(c.net<-0.009?' pos':'')+'">Kart borcu bu ay '+(Math.abs(c.net)<0.01?'değişmedi':fmt(Math.abs(c.net))+(c.net<0?' azaldı':' arttı'))+' (harcanan '+fmt(c.spent)+' · ödenen '+fmt(c.paid)+')'+(pts?' · önceki aylar: '+pts:'')+'</div>';
   }
   // Bugün hangi kartla: kalan limiti yeten kartlardan, bugünkü harcamanın son ödeme günü en uzak olanı (ekstre kesiminden hemen sonra
   // yapılan harcama yaklaşık 40 gün sonra ödenir). Son ödemesi geçmiş kart en sona; kesim günü girilmemiş kartta ödeme günü bilinmez
@@ -8935,9 +8945,13 @@ App.MonthCheck=(function(){
   function _st(m){return(S.settings().monthChk||{})[m]||{}}
   function _oks(m){return _st(m).ok||[]}
   function _put(m,fn){var all=Object.assign({},S.settings().monthChk||{}),o=Object.assign({ok:[]},all[m]||{});fn(o);all[m]=o;Object.keys(all).sort().reverse().slice(6).forEach(function(k){delete all[k]});S.saveSetting('monthChk',all)}
-  // Kendi adınıza giden/gelen para: bankada görünen ad ya da havale notunda üyenin adı
-  function _own(t){if(t.amount<1000)return false;if(App.Users.byBankName(t.note))return true;var f=nameFold(t.note||'');
-    return/(fast|havale|eft|giden para|gelen para)/.test(f)&&App.Users.list().some(function(u){var n=nameFold(u.name).trim().split(/\s+/)[0];return n.length>=3&&new RegExp('\\b'+n.replace(/[^a-z0-9]/g,'')+'\\b').test(f)})}
+  // Kendi adınıza giden/gelen para: bankada görünen ad ya da havale metninde üyenin adı. Ekstreden aktarılan kayıtta notun tamamı bankanın
+  // metnidir ("GİDEN FAST - Deniz Yılmaz"); bankadan gelen mesaj kaydında yalnız bankanın yazdığı karşı taraf ("Giden para: DENİZ YILMAZ")
+  // aranır, kullanıcının nota eklediği açıklama ("Giden havale/EFT Ece gözlük": Ece'nin gözlüğü) karşı taraf sayılmaz
+  function _own(t){if(t.amount<1000)return false;if(App.Users.byBankName(t.note))return true;var f;
+    if(t.src==='import'){f=nameFold(t.note||'');if(!/(fast|havale|eft|giden para|gelen para)/.test(f))return false}
+    else{var m=/^(?:giden|gelen) para:\s*(.+?)(?:\s*\(|$)/i.exec(String(t.note||''));if(!m)return false;f=nameFold(m[1])}
+    return App.Users.list().some(function(u){var n=nameFold(u.name).trim().split(/\s+/)[0];return n.length>=3&&new RegExp('\\b'+n.replace(/[^a-z0-9]/g,'')+'\\b').test(f)})}
   function _all(m){
     var today=td(),tx=S.txns().filter(function(t){return t.date.slice(0,7)===m&&t.date<=today}),out=[],seen={},hasCard=S.accounts().some(function(a){return a.type==='card'});
     function add(id,lvl,icon,title,text,btn){out.push({id:id,lvl:lvl,icon:icon,title:title,text:text,btn:btn})}

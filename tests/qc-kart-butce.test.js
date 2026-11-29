@@ -94,6 +94,40 @@ srv.listen(0, async () => {
   eq('bildirim özeti (cihazda): güvenle harcanabilir ve bütçe satırı', [/güvenle harcanabilir: /.test(snap.safe), snap.lines], [true, ['Market: ₺5.745,90 aşıldı']]);
   eq('gelir ya da aktarım için harcama notu yok', await page.evaluate(() => App.BankSms.spendNote(App.BankSms.ingest([{ id: 78, text: 'Hesabiniza 20.10.2027 tarihinde 45.000,00 TL MAAS ODEMESI yatirilmistir. Ziraat', label: 'abcdefgh_u_a', receivedAt: Date.now() }]))), '');
 
+  // 6) Gerçek verideki durum: kartlar ayın 13'ünde eklendi, eklenmeden önceki ekstre satırları içeri aktarıldı (preOpen; önceki aylar yalnız
+  //    bunlardan oluşuyor). İlk ay eksik, ilk tam ay (Ekim) borç azaldı → "büyüyor" alarmı yok; eksik aylar ortalamaya katılmaz
+  {
+    const c13 = new Date('2027-08-13T10:00:00').getTime();
+    const ACC6 = [{ id: 'K', name: 'Kart K', type: 'card', owner: 'shared', balance: -30000, openingBalance: -30000, ts: c13, limit: 40000, statementDay: 5, dueOffset: 10, last4: '2222' },
+      { id: 'zb', name: 'Vadesiz', type: 'bank', owner: 'shared', balance: 20000, openingBalance: 20000, ts: c13 }];
+    let k = 0; const P = (date, amount, category, o) => Object.assign({ id: 'p' + (++k), type: 'expense', amount, category, date, note: category, accountId: 'K', userId: 'u_a', ts: 1, balanceApplied: true }, o || {});
+    const TX6 = [P('2027-07-10', 4000, 'Market', { preOpen: true, src: 'import' }), P('2027-07-20', 9000, 'Ulaşım', { preOpen: true, src: 'import' }),   // Temmuz: yalnız ekstre satırı
+      P('2027-08-03', 20000, 'Ulaşım', { preOpen: true, src: 'import' }), P('2027-08-20', 3000, 'Market'), P('2027-08-25', 22000, 'Kira', { accountId: 'zb' }),
+      P('2027-09-10', 3000, 'Market'), P('2027-09-15', 22000, 'Kira', { accountId: 'zb' }), P('2027-09-20', 9000, 'Transfer', { type: 'income', note: 'Kart ödemesi' }),
+      P('2027-10-05', 2000, 'Market'), P('2027-10-15', 22000, 'Kira', { accountId: 'zb' })];
+    await page.evaluate(sd => { localStorage.clear(); localStorage.setItem('ft_setup_shown', String(Date.now())); Object.keys(sd).forEach(k => localStorage.setItem(k, JSON.stringify(sd[k]))); },
+      { pf_s: S0, pf_a: ACC6, pf_t: TX6, pf_sq: [], pf_ru: [], pf_b: {} });
+    await page.reload(); await page.waitForTimeout(300);
+    const t6 = await page.evaluate(() => { const t = App.Cards.trend(); return [t.points.map(p => [p.m, p.net]), t.growing, t.shrinking, t.current.net]; });
+    eq('eklendiği ay (Ağustos, eksik) ve eklenmeden önceki satırlar sayılmaz; tek tam ay (Eylül −6.000) alarm vermez', t6, [[['2027-09', -6000]], false, false, 2000]);
+    const tl = await page.evaluate(() => { App.UI.nav('ozet'); return [document.getElementById('ozet-cards').textContent, document.getElementById('ozet-cardbars').textContent]; });
+    eq('Özet: büyüyor uyarısı yok; gidiş satırı "bu ay ₺2.000,00 arttı"', [/Kart borcunuz büyüyor/.test(tl[0]), /Kart borcu bu ay ₺2\.000,00 arttı/.test(tl[1])], [false, true]);
+    eq('yalnız ekstre satırından oluşan ay takip edilmemiş sayılır', await page.evaluate(() => ['2027-07', '2027-08', '2027-09'].map(m => App.Transactions.tracked(m))), [false, true, true]);
+    const a6 = await page.evaluate(() => { const a = App.Insights.compute('2027-10'); return [a.histMonths, a.avgCategories.Kira, a.warnings.some(w => w.title === 'Kira harcaması arttı')]; });
+    eq('Temmuz ortalamaya girmez: Kira ortalaması 22.000, "Kira arttı" uyarısı yok', a6, [2, 22000, false]);
+    eq('yıllık maliyet: Kira yılda 264.000 (eksik ay katılmaz)', await page.evaluate(() => { const r = App.YearCost.compute('Kira'); return [r.n, r.year]; }), [2, 264000]);
+  }
+  // 7) Ay Kontrolü "kendi adınıza giden para": bankanın yazdığı karşı tarafta üyenin adı; kullanıcının nota yazdığı "Ece gözlük" sayılmaz
+  {
+    const U7 = [{ id: 'u_a', name: 'Deniz', emoji: '🙋', color: '#14b8a6' }, { id: 'u_c', name: 'Ece Yılmaz', emoji: '🧒', color: '#f59e0b' }];
+    const X = (id, note, src, amount) => ({ id, type: 'expense', amount: amount || 12500, category: 'Sağlık', date: '2027-09-' + (10 + id.length), note, accountId: 'zb', userId: 'u_a', ts: 1, balanceApplied: true, src });
+    await page.evaluate(sd => { localStorage.clear(); localStorage.setItem('ft_setup_shown', String(Date.now())); Object.keys(sd).forEach(k => localStorage.setItem(k, JSON.stringify(sd[k]))); },
+      { pf_s: Object.assign({}, S0, { users: U7 }), pf_a: [{ id: 'zb', name: 'Vadesiz', type: 'bank', owner: 'shared', balance: 9000, openingBalance: 9000, ts: 1 }], pf_sq: [], pf_ru: [], pf_b: {},
+        pf_t: [X('o1', 'Giden havale/EFT Ece gözlük', 'sms'), X('o22', 'Giden para: Ece Yılmaz', 'sms', 5000), X('o333', 'PARA GÖNDER GİDEN FAST - ECE YILMAZ', 'import', 3000)] });
+    await page.reload(); await page.waitForTimeout(250);
+    eq('Ay Kontrolü: yalnız bankanın yazdığı karşı taraf sayılır', await page.evaluate(() => App.MonthCheck.issues('2027-09').filter(i => /^own:/.test(i.id)).map(i => i.id).sort()), ['own:o22', 'own:o333']);
+  }
+
   eq('sayfa hatası yok', errors, []);
   await browser.close(); srv.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

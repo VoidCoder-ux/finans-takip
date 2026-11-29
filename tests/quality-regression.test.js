@@ -135,7 +135,7 @@ ok('cashflow and account selection exist', /App\.Cashflow=\(function/.test(index
 ok('goal account binding and portfolio targets exist', /id="gAccount"/.test(indexHtml) && /portfolioTargets/.test(indexHtml));
 
 var sw = fs.readFileSync('sw.js', 'utf8');
-ok('service worker only caches ok HTML responses', /if \(resp && resp\.ok\)/.test(sw));
+ok('service worker only caches ok HTML responses', /if \(resp && resp\.ok && isApp && \(resp\.headers\.get\('content-type'\)/.test(sw));
 ok('service worker never caches cross-origin or sync API', /url\.origin !== self\.location\.origin \|\| url\.pathname\.indexOf\('\/v1\/'\) !== -1\) return;/.test(sw));
 
 // FT-009: Recurring duplicate prevention

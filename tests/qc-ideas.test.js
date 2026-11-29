@@ -231,6 +231,18 @@ srv.listen(0, async () => {
     eq('sunucuya ulaşılamazsa ödeme hatırlatması', (await run(null, '2026-10-31', rec, null))[0][2], 'ft-due');
     const s5 = await run(null, '2026-10-31', { items, api: 'https://kasa.example', spend: null }, { kind: 'spend', at: at });
     eq('harcama bildirimi kapalıysa sunucuya sorulmaz', [s5[0][2], s5.asked.length], ['ft-due', 0]);
+    // Çevrimdışı kopya: yalnız uygulama sayfasının (HTML) yanıtı "index.html" diye saklanır; manifest.json gibi başka bir adrese
+    // gidilmesi onu ezmez
+    const nav = (p, type) => new Promise(res => {
+      const h = {}, puts = [], scope = 'https://kasa.example/app/';
+      const self = { addEventListener: (n, f) => { h[n] = f; }, registration: { scope }, location: { origin: 'https://kasa.example' }, clients: {} };
+      const caches = { open: () => Promise.resolve({ put: (k) => { puts.push(k); return Promise.resolve(); } }), match: () => Promise.resolve(null) };
+      const fetch = () => Promise.resolve({ ok: true, status: 200, headers: { get: () => type }, clone() { return this; } });
+      vm.runInNewContext(code, { self, indexedDB: {}, caches, fetch, URL, Promise, Date, setTimeout, console, JSON });
+      h.fetch({ request: { method: 'GET', url: 'https://kasa.example/app/' + p, mode: 'navigate', headers: { get: () => 'text/html' } }, respondWith: pr => pr.then(() => setTimeout(() => res(puts), 20)) });
+    });
+    eq('uygulama sayfası çevrimdışı kopya olarak saklanır', [await nav('index.html', 'text/html; charset=utf-8'), await nav('', 'text/html')], [['./index.html'], ['./index.html']]);
+    eq('manifest.json ya da başka adres uygulama sayfasının yerine yazılmaz', [await nav('manifest.json', 'application/json'), await nav('icons/x.png', 'image/png')], [[], []]);
   }
 
   eq('sayfa hatası yok', errors, []);
