@@ -99,6 +99,11 @@ srv.listen(0, async () => {
     eq('grup "/" içerir', (await P(MAIL('2,211.08 TL tutarında ELEKTRONIK/BEYAZ ESYA harcaması internet üzerinden')))[4], 'ELEKTRONIK/BEYAZ ESYA');
     eq('grup "&" içerir', (await P(MAIL('600.00 TL tutarında EGLENCE & HOBI harcaması')))[4], 'EGLENCE & HOBI');
     eq('aynı kalıpta işyeri (PLAYSTATION) grup sanılmaz', (await P('Akbank: 1483 ile biten kartinizla 4.999,00 TL tutarinda PLAYSTATION harcamasi yapilmistir.')).slice(3), ['PLAYSTATION', '']);
+    // Yapı Kredi e-postası (Gmail betiğinden gelen metin): cümle ve tablo biçimi; tabloda işyeri adı sonraki etikette biter
+    eq('Yapı Kredi e-postası (cümle)', await P('Yapı Kredi\nKart Harcama Bilgilendirmesi\n1789 ile biten banka kartınızla 08.11.2026 tarihinde BIM BIRLESIK MAGAZALAR firmasından 409,60 TL tutarında işlem yapılmıştır.'), ['expense', 409.6, '1789', 'BIM BIRLESIK MAGAZALAR', '']);
+    eq('Yapı Kredi e-postası (tablo, işyeri tutardan önce)', await P('Yapı Kredi\nKartlı İşlem Bilgilendirme\nKart Numarası: 5400 **** **** 1789\nİşlem Tarihi: 08.11.2026 14:22\nİşyeri: SHELL PETROL ISTANBUL\nİşlem Tutarı: 409,60 TL\nİşlem Tipi: Alışveriş'), ['expense', 409.6, '1789', 'SHELL PETROL ISTANBUL', '']);
+    eq('Yapı Kredi e-postası (tablo, işyerinden sonra "Kart:")', (await P('Yapı Kredi\nHarcama Bildirimi\nTutar: 8.370,00 TL\nÜye İşyeri: TURKCELL ODEME\nKart: **** 4359\nTarih: 07.11.2026')).slice(1, 4), [8370, '4359', 'TURKCELL']);
+    eq('Gmail betiği Yapı Kredi e-postalarını da arar', await page.evaluate(() => /var ARAMA = '\(from:akbank OR from:yapikredi\) newer_than:2d'/.test(App.BankSms.mailScript('https://x/v1/sms/k'))), true);
     eq('"3 ay vadeli" grup ya da işyeri sanılmaz', (await P(MAIL('1,849.65 TL tutarında 3 ay vadeli INTERNET ALISVERIS harcaması internet üzerinden'))).slice(3), ['', 'INTERNET ALISVERIS']);
     // Önce e-posta (işyeri yok), sonra aynı harcamanın Akbank SMS'i (işyeri var): tek kayıt, not ve kategori SMS'ten
     const r = await page.evaluate(m => {
