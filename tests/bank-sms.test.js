@@ -86,7 +86,7 @@ srv.listen(0, async () => {
       item('Akbank dogrulama kodunuz: 482913.')
     ];
     const r1 = await page.evaluate(items => App.BankSms.ingest(items), batch);
-    eq('ingest summary (3 added, 1 dupe of manual entry, salary linked, 2 to review, 1 ignored)', r1, { added: 4, updated: 0, dupes: 1, queued: 2, ignored: 1, test: 0 });
+    eq('ingest summary (3 added, 1 dupe of manual entry, salary linked, 2 to review, 1 ignored)', Object.assign({}, r1, { newIds: undefined }), { added: 4, updated: 0, dupes: 1, queued: 2, ignored: 1, test: 0 });
     const tx = await page.evaluate(() => S.txns().filter(t => t.src === 'sms').map(t => [t.amount, t.type, t.category, t.note, t.accountId, t.userId, t.recurringId || '']).sort((a, b) => a[0] - b[0]));
     eq('added transactions: category from brand / rule / salary, account by last4 / bank name, owner from label', tx, [
       [145, 'expense', 'Yiyecek', 'Starbucks', 'a_axess', 'u_partner', ''],

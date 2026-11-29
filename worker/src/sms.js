@@ -158,7 +158,7 @@ export async function postSms(env, key, request, now = Date.now()) {
   await mark('stored');
   await env.DB.prepare('INSERT INTO sms_inbox (vault_id, label, text, text_hash, received_at) VALUES (?, ?, ?, ?, ?)').bind(row.vault_id, row.label, s.text, hash, now).run();
   if (seenHash) await env.DB.prepare('INSERT OR IGNORE INTO sms_seen (hash, vault_id, at) VALUES (?, ?, ?)').bind(seenHash, row.vault_id, now).run();
-  return { status: 200, body: { stored: true }, vault: row.vault_id };
+  return { status: 200, body: { stored: true }, vault: row.vault_id, test: s.text.toLowerCase().includes('ailekasasi-test') };
 }
 
 // Kasa sahibi (Bearer kasa belirteci) uçları: /v1/vault/:id/sms-key/:label (PUT/DELETE), /v1/vault/:id/inbox (GET), /inbox/ack (POST)
