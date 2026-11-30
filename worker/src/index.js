@@ -23,7 +23,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_LIVE = 20;
 const PUSH_HOST_RE = /(^|\.)(fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
 const MAX_DEVICES = 10;
-const SPEND_GAP_MS = 60_000;   // harcama bildirimi: aynı cihaza en çok dakikada bir (aynı harcamanın SMS + bildirimi tek bildirim)
+const SPEND_GAP_MS = 10 * 60_000;   // harcama bildirimi: aynı cihaza en çok 10 dakikada bir (aynı harcamanın SMS'i, bildirimi ve 5 dakika gecikmeli e-postası tek bildirim)
 
 export default {
   async fetch(request, env, ctx) {
@@ -179,8 +179,8 @@ async function route(request, env, url, ctx) {
     const r = await postSms(env, parts[2], request);
     if (r.vault) {
       notifyHub(env, ctx, r.vault, 0, '', 'inbox');
-      // Harcama bildirimi: içeriksiz push; metni telefon kendi verisinden yazar (bağlantı denemesi hariç)
-      if (!r.test && ctx) ctx.waitUntil(sendSpendPushes(env, r.vault).catch(e => console.warn('spend push', e && e.message)));
+      // Harcama bildirimi: içeriksiz push; metni telefon kendi verisinden yazar (bağlantı denemesi, reklam ve hatırlatma mesajı hariç)
+      if (!r.test && r.move && ctx) ctx.waitUntil(sendSpendPushes(env, r.vault).catch(e => console.warn('spend push', e && e.message)));
     }
     return json(r.body, r.status);
   }

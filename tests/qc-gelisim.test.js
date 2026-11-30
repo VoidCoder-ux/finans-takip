@@ -204,7 +204,7 @@ srv.listen(0, async () => {
     eq('ad, kart ve tutar gizlenir, kalıp kalır', await M('Sayin DENIZ KAYA 1234 kartinizla 1.250,75 TL harcama yapilmistir.'), 'Sayin AD SOYAD 0000 kartinizla 1.111,11 TL harcama yapilmistir.');
     eq('kişi adı küçük harfle de gizlenir, tarih ve saat kalır', await M('Deniz, 12.10.2026 14:35 tarihinde 250 TL odeme yapildi'), 'AD, 12.10.2026 14:35 tarihinde 111 TL odeme yapildi');
     eq('IBAN, e-posta ve karşı taraf gizlenir', await M('TR12 0006 2000 1234 5678 9012 34 hesabina Gonderen: Ali Veli 5.000,00 TL. bilgi@ornek.net'), 'TR00 0000 0000 0000 0000 0000 00 hesabina Gonderen: AD SOYAD 1.111,11 TL. ad@ornek.com');
-    eq('FAST karşı adı gizlenir', await M('GIDEN FAST - OSMAN ORNEK 33.000,00 TL'), 'GIDEN FAST - AD SOYAD 11.111,11 TL');
+    eq('FAST karşı adı gizlenir', await M('GIDEN FAST - DENIZ ORNEK 12.345,00 TL'), 'GIDEN FAST - AD SOYAD 11.111,11 TL');
     await page.evaluate(() => App.BankSms.maskOpen()); await page.waitForTimeout(100);
     const out = await page.inputValue('#smsMaskOut');
     eq('onay kuyruğundaki mesaj gelir, nasıl okunduğu yazılır', [out.includes('1.111,11 TL'), out.includes('[Uygulama: gider okundu]'), /DENIZ|1\.250|Kaya/.test(out)], [true, true, false]);
@@ -241,14 +241,14 @@ srv.listen(0, async () => {
   // 8) Gerçek Yapı Kredi mesajları: harcama B002 ile biter, "islem yapilmistir" der; tutar limitle karışmaz
   {
     const y = (id, l) => ({ id, name: 'YK ' + l, type: 'card', owner: 'shared', last4: l, balance: -100, openingBalance: -100, ts: at('2025-01-01') });
-    const { page, ctx } = await open('2026-11-02', { pf_a: [bank(5000), y('c1', '2947'), y('c2', '8191')] });
+    const { page, ctx } = await open('2026-11-02', { pf_a: [bank(5000), y('c1', '3141'), y('c2', '5926')] });
     const P = t => page.evaluate(t => { const x = App.BankSms.parse(t, Date.now()); return [x.kind, x.type, x.amount, x.date, x.last4]; }, t);
-    eq('köfteci', await P('2947 ile biten kartinizla KOFTCI YUS KOFTECI YUSUF firmasindan 1.473,08 TL islem yapilmistir. Kullanilabilir limit : 2.236,91 TL Tarih:30.10.2026 Saat:18:43 B002'), ['expense', 'expense', 1473.08, '2026-10-30', '2947']);
-    eq('akaryakıt', await P('8191 ile biten kartinizla OTOJET ENERJI firmasindan 454,79 TL islem yapilmistir. Kullanilabilir limit : 1.782,12 TL Tarih:01.11.2026 Saat:18:54 B002'), ['expense', 'expense', 454.79, '2026-11-01', '8191']);
-    eq('fatura', await P('2947 ile biten kartinizla TURKCELL firmasindan 577,00 TL islem yapilmistir. Kullanilabilir limit : 1.205,12 TL Tarih:02.11.2026 Saat:06:42 B002'), ['expense', 'expense', 577, '2026-11-02', '2947']);
-    eq('sanal pos', await P('8191 ile biten kartinizla IYZICO *AMAZON.COM.T firmasindan 381,18 TL islem yapilmistir. Kullanilabilir limit : 526,94 TL Tarih:02.11.2026 Saat:16:28 B002'), ['expense', 'expense', 381.18, '2026-11-02', '8191']);
+    eq('köfteci', await P('3141 ile biten kartinizla KOFTCI YUS KOFTECI YUSUF firmasindan 1.473,08 TL islem yapilmistir. Kullanilabilir limit : 2.236,91 TL Tarih:30.10.2026 Saat:18:43 B002'), ['expense', 'expense', 1473.08, '2026-10-30', '3141']);
+    eq('akaryakıt', await P('5926 ile biten kartinizla OTOJET ENERJI firmasindan 454,79 TL islem yapilmistir. Kullanilabilir limit : 1.782,12 TL Tarih:01.11.2026 Saat:18:54 B002'), ['expense', 'expense', 454.79, '2026-11-01', '5926']);
+    eq('fatura', await P('3141 ile biten kartinizla TURKCELL firmasindan 577,00 TL islem yapilmistir. Kullanilabilir limit : 1.205,12 TL Tarih:02.11.2026 Saat:06:42 B002'), ['expense', 'expense', 577, '2026-11-02', '3141']);
+    eq('sanal pos', await P('5926 ile biten kartinizla IYZICO *AMAZON.COM.T firmasindan 381,18 TL islem yapilmistir. Kullanilabilir limit : 526,94 TL Tarih:02.11.2026 Saat:16:28 B002'), ['expense', 'expense', 381.18, '2026-11-02', '5926']);
     eq('tutarsız fon bilgilendirmesi kaydedilmez', (await P("TP2-Tera Portfoy Para Piyasasi (TL) Fonu'na iliskin ara odeme tutari Bankamiz hesaplarina 30 Ekim 2026 tarihinde aktarilmistir ve ayni gun yatirimci hesaplarina gecilmistir. MERSIS:0937002089200741 B002"))[0], 'ignore');
-    await page.evaluate(() => App.BankSms.ingest([{ id: 801, label: 'abcd1234_u_a', text: '2947 ile biten kartinizla TURKCELL firmasindan 297,00 TL islem yapilmistir. Kullanilabilir limit : 908,12 TL Tarih:02.11.2026 Saat:06:49 B002', receivedAt: Date.now() }]));
+    await page.evaluate(() => App.BankSms.ingest([{ id: 801, label: 'abcd1234_u_a', text: '3141 ile biten kartinizla TURKCELL firmasindan 297,00 TL islem yapilmistir. Kullanilabilir limit : 908,12 TL Tarih:02.11.2026 Saat:06:49 B002', receivedAt: Date.now() }]));
     eq('doğru karta kaydedilir', await page.evaluate(() => [S.txns().map(t => [t.amount, t.accountId]), App.Accounts.get('c1').balance]), [[[297, 'c1']], -397]);
     await ctx.close();
   }
@@ -358,7 +358,7 @@ srv.listen(0, async () => {
     const P = t => page.evaluate(t => { const x = App.BankSms.parse(t, Date.now()); return [x.kind, x.type || '', x.amount]; }, t);
     eq('"Bakiye:" başlığı tutarı elemez', await P('Maasiniz hesabiniza yatmistir. Tutar: 45.000,00 TL Bakiye: 46.200,00 TL'), ['income', 'income', 45000]);
     eq('bakiye bilgisi yine yok sayılır', (await P('Hesabinizin kullanilabilir bakiyesi 46.200,00 TL bakiye bilgisidir.'))[0], 'ignore');
-    eq('Yapı Kredi harcaması aynı', await P('2947 ile biten kartinizla TURKCELL firmasindan 577,00 TL islem yapilmistir. Kullanilabilir limit : 1.205,12 TL Tarih:02.11.2026 Saat:06:42 B002'), ['expense', 'expense', 577]);
+    eq('Yapı Kredi harcaması aynı', await P('3141 ile biten kartinizla TURKCELL firmasindan 577,00 TL islem yapilmistir. Kullanilabilir limit : 1.205,12 TL Tarih:02.11.2026 Saat:06:42 B002'), ['expense', 'expense', 577]);
     eq('tutarı seçilemeyen maaş onaya düşer', await P('Maas odemeniz hesabiniza yatirilmistir. Guncel bakiyeniz 46.200,00 TL bakiye'), ['review', 'income', 46200]);
     const ads = [{ id: 71, label: 'abcd1234_u_b', text: 'Teknosa da 5.000 TL ve uzeri alisverise 500 TL indirim! Ret icin TEKNOSA yaz 3172ye gonder. B002', receivedAt: Date.now() }, { id: 72, label: 'abcd1234_u_a', text: 'Sifreniz 482913. Kimseyle paylasmayin. 100 TL', receivedAt: Date.now() }, { id: 73, label: 'abcd1234_u_a', text: '<img src=x onerror="window.__xss=1"> 250 TL firsat! Ret icin RET yaz 3172ye gonder', receivedAt: Date.now() }];
     eq('reklam kaydedilmez', await page.evaluate(a => { const r = App.BankSms.ingest(a); return [r.ignored, S.txns().length, S.smsQueue().length]; }, ads), [3, 0, 0]);

@@ -1,4 +1,4 @@
-const CACHE = 'finanstakip-v91';
+const CACHE = 'finanstakip-v92';
 const ASSETS = [
   './',
   './index.html',
@@ -38,7 +38,9 @@ self.addEventListener('fetch', function(e) {
   if (isHTML) {
     e.respondWith(
       fetch(req).then(function(resp) {
-        if (resp && resp.ok) {
+        // Çevrimdışı kopya yalnız uygulama sayfasından alınır: kapsamdaki başka bir adresin (manifest.json, bir görsel) yanıtı onun yerine yazılmasın
+        var scope = new URL(self.registration.scope).pathname, isApp = url.pathname === scope || url.pathname === scope + 'index.html';
+        if (resp && resp.ok && isApp && (resp.headers.get('content-type') || '').indexOf('text/html') !== -1) {
           var copy = resp.clone();
           caches.open(CACHE).then(function(c) { c.put('./index.html', copy); });
         }

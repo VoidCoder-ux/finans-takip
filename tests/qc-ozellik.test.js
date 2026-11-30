@@ -159,7 +159,7 @@ srv.listen(0, async () => {
   }
   // 8) Aktarımda yön açık yazılır: hangi hesaptan çıktı, hangi hesaba girdi
   {
-    const acc = [bank(40000, 'a1', { name: 'Akbank Vadesiz', last4: '4821' }), bank(15000, 'a2', { name: 'Yapı Kredi Vadesiz' }), { id: 'k', name: 'World Kart', type: 'card', owner: 'shared', last4: '2947', balance: -3000, openingBalance: -3000, limit: 50000, ts: at('2025-01-01') }];
+    const acc = [bank(40000, 'a1', { name: 'Akbank Vadesiz', last4: '4821' }), bank(15000, 'a2', { name: 'Yapı Kredi Vadesiz' }), { id: 'k', name: 'World Kart', type: 'card', owner: 'shared', last4: '3141', balance: -3000, openingBalance: -3000, limit: 50000, ts: at('2025-01-01') }];
     const t = [tx('2026-11-08', 'expense', 5000, 'Transfer', 'Akbank Vadesiz → Yapı Kredi Vadesiz', 'a1', { id: 'o1', transferId: 'tr1' }), tx('2026-11-08', 'income', 5000, 'Transfer', 'Akbank Vadesiz → Yapı Kredi Vadesiz', 'a2', { id: 'i1', transferId: 'tr1' }),
       tx('2026-11-07', 'expense', 2000, 'Transfer', 'Kart borcu ödemesi: World Kart', 'a2', { id: 'o2', transferId: 'tr2' }), tx('2026-11-07', 'income', 2000, 'Transfer', 'Kart borcu ödemesi: World Kart', 'k', { id: 'i2', transferId: 'tr2' }),
       tx('2026-11-06', 'income', 7000, 'Transfer', 'Gelen para: Deniz Kaya (kendi hesabınızdan)', 'a1', { id: 's1', src: 'sms', xext: true }), tx('2026-11-05', 'expense', 900, 'Transfer', 'Birikime', 'a1', { id: 's2', src: 'sms', xext: true }),
@@ -168,7 +168,7 @@ srv.listen(0, async () => {
     await page.evaluate(() => App.UI.nav('islemler')); await page.waitForTimeout(150);
     const rows = await page.evaluate(() => { const o = {}; [...document.querySelectorAll('#txnList .ti')].forEach(r => { const e = r.querySelector('[onclick*="edit"]'), id = e && /'([^']+)'/.exec(e.getAttribute('onclick'))[1]; o[id] = [...r.querySelectorAll('.ti-route > div')].map(d => d.textContent.replace(/\s+/g, ' ').trim()); }); return o; });
     eq('hesaplar arası: çıkan ve giren hesap', rows.o1, ['⬆ Çıkan hesap: Akbank Vadesiz …4821', '⬇ Giren hesap: Yapı Kredi Vadesiz']);
-    eq('kart ödemesi: hesaptan karta', rows.o2, ['⬆ Çıkan hesap: Yapı Kredi Vadesiz', '⬇ Giren hesap: World Kart …2947']);
+    eq('kart ödemesi: hesaptan karta', rows.o2, ['⬆ Çıkan hesap: Yapı Kredi Vadesiz', '⬇ Giren hesap: World Kart …3141']);
     eq('uygulamada olmayan hesabımdan gelen', rows.s1, ['⬆ Çıkan hesap: uygulamada olmayan hesabım', '⬇ Giren hesap: Akbank Vadesiz …4821']);
     eq('uygulamada olmayan hesabıma giden', rows.s2, ['⬆ Çıkan hesap: Akbank Vadesiz …4821', '⬇ Giren hesap: uygulamada olmayan hesabım']);
     eq('başkasından gelen havale: girdiği hesap', rows.p1, ['⬇ Giren hesap: Yapı Kredi Vadesiz']);
@@ -178,7 +178,7 @@ srv.listen(0, async () => {
   }
   // 9) "Bunu alırsam ne olur?" her yerden açılır; sonuç yazarken güncellenir, hiçbir şey kaydedilmez
   {
-    const kart = { id: 'k', name: 'World Kart', type: 'card', owner: 'shared', last4: '2947', balance: -3000, openingBalance: -3000, limit: 20000, statementDay: 20, dueOffset: 10, ts: at('2025-01-01') };
+    const kart = { id: 'k', name: 'World Kart', type: 'card', owner: 'shared', last4: '3141', balance: -3000, openingBalance: -3000, limit: 20000, statementDay: 20, dueOffset: 10, ts: at('2025-01-01') };
     const { page, ctx } = await open('2026-11-10', { pf_a: [bank(10000), kart] });
     eq('Özet düğmesi ve Daha menüsü', await page.evaluate(() => { const q = !!document.querySelector('#page-ozet .quick-btn.qwi'); App.UI.moreMenu(); const m = [...document.querySelectorAll('.more-grid-item')].some(x => /Alırsam Ne Olur/.test(x.textContent)); App.UI.moreClose(); return [q, m]; }), [true, true]);
     await page.evaluate(() => document.querySelector('#page-ozet .quick-btn.qwi').click()); await page.waitForTimeout(100);
@@ -192,7 +192,7 @@ srv.listen(0, async () => {
   }
   // 10) Hızlı komut satırı: metin çözülür, formun kendi kuralları geçerlidir
   {
-    const acc = [bank(40000, 'a1', { name: 'Akbank Vadesiz' }), bank(2000, 'n1', { name: 'Cüzdan', type: 'cash' }), { id: 'k', name: 'World Kart', type: 'card', owner: 'shared', last4: '2947', balance: 0, openingBalance: 0, limit: 50000, statementDay: 20, dueOffset: 10, ts: at('2025-01-01') }];
+    const acc = [bank(40000, 'a1', { name: 'Akbank Vadesiz' }), bank(2000, 'n1', { name: 'Cüzdan', type: 'cash' }), { id: 'k', name: 'World Kart', type: 'card', owner: 'shared', last4: '3141', balance: 0, openingBalance: 0, limit: 50000, statementDay: 20, dueOffset: 10, ts: at('2025-01-01') }];
     const { page, ctx } = await open('2026-11-10', { pf_a: acc });
     const P = t => page.evaluate(t => { const p = App.Cmd.parse(t); return p && [p.type, p.amount, p.category, p.note, p.accId, p.inst, p.tags, p.date, p.err ? 'hata' : '']; }, t);
     eq('"850 migros"', await P('850 migros'), ['expense', 850, 'Market', 'Migros', '', 1, [], '2026-11-10', '']);

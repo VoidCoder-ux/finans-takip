@@ -26,8 +26,8 @@ const pay = (id, amount, date, from, to, o) => [tx(id + '_o', 'expense', amount,
 // Akbank: 14 Ekim'de 0 borçla eklendi; 11 Ekim satırı (1.500) açılışa dahil; 5.580 × 2 = −11.160, limit 10.000
 const ACCS = [
   { id: 'b', name: 'Vadesiz', type: 'bank', owner: 'shared', balance: 49599.67, openingBalance: 20000, ts: at('2026-08-01') },
-  { id: 'w', name: 'World', type: 'card', owner: 'shared', balance: -24000, openingBalance: -40000, limit: 100000, last4: '2947', ts: at('2026-10-15') },
-  { id: 'ak', name: 'Akbank Axess Platinum Kredi Kartı', type: 'card', owner: 'shared', balance: -11160, openingBalance: 1500, limit: 10000, last4: '7524', ts: at('2026-10-14') },
+  { id: 'w', name: 'World', type: 'card', owner: 'shared', balance: -24000, openingBalance: -40000, limit: 100000, last4: '3141', ts: at('2026-10-15') },
+  { id: 'ak', name: 'Akbank Axess Platinum Kredi Kartı', type: 'card', owner: 'shared', balance: -11160, openingBalance: 1500, limit: 10000, last4: '9793', ts: at('2026-10-14') },
 ];
 const TXNS = [
   tx('eyl', 'expense', 1000, '2026-09-10', 'b'),
@@ -69,7 +69,7 @@ srv.listen(0, async () => {
     eq('gelirsiz tahmin: cümlede ve 30 gün bölümünde yazılı', [/15 Kasım'da hesaplar eksiye düşebilir\. Beklenen maaş girilmemiş; tahmine gelir dahil değil\./.test(r.story), /Maaşı Tekrarlayan'a ekleyin\./.test(r.text)], [true, true]);
     eq('bu ay eklenen hesaplar: ay başı geri hesap işaretli; preOpen satırı olmayan hesapta yok', r.accs.filter(x => /ay başı geri hesaplandı/.test(x)), ['14 Eki günü eklendi; ay başı geri hesaplandı, gerçek bakiye değildir.']);
     eq('geçen ay gelir yok: fark yerine durum yazılır', r.inc, "Eylül'de gelir kaydı yok");
-    eq('uzun kart adı: tek üç nokta, son dört hane bölünmez', [/Akbank Axess Platinum …7524/.test(r.text), /… …/.test(r.text), r.cardHtml.filter(x => /7524/.test(x)).every(x => /<span class="pr-nb">…7524<\/span>/.test(x))], [true, false, true]);
+    eq('uzun kart adı: tek üç nokta, son dört hane bölünmez', [/Akbank Axess Platinum …9793/.test(r.text), /… …/.test(r.text), r.cardHtml.filter(x => /9793/.test(x)).every(x => /<span class="pr-nb">…9793<\/span>/.test(x))], [true, false, true]);
     const h = await page.evaluate(() => { const c = App.Health.compute(), g = k => c.items.find(x => x.key === k); return { debt: g('debt').val, fund: g('fund').tip }; });
     eq('sağlık: taksit yoksa metin kart borcuyla çelişmez', h.debt, 'kredi/borç taksidi yok');
     // Eylül 1.000, Ekim 16.060,33 → ortalama 8.530,165; 3 ay 25.590,495 ve birikim 0: iki tutar da 25.590
