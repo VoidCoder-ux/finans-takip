@@ -1,4 +1,4 @@
-const CACHE = 'finanstakip-v92';
+const CACHE = 'finanstakip-v93';
 const ASSETS = [
   './',
   './index.html',
@@ -111,8 +111,38 @@ function localDay(offset) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+// ---- Hareket bildirimi (şifreli içerik): sunucu banka mesajından tutar, yön ve işyerini çıkarır, yalnız bu cihazın çözebileceği şekilde
+// gönderir. Kategori ve bütçe bu cihazdaki özetten (uygulamanın kuralları, işyeri geçmişi, kalan bütçeler) bulunur
+function fold(s) { return String(s || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c'); }
+function money(v, c) { try { return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: c || 'TRY' }).format(v); } catch (e) { return v + ' ' + (c || 'TL'); } }
+// Banka adı büyük harf ve çoğu zaman Türkçe harfsiz yazar ("KUZEY KIRTASIYE"): Türkçe harf yoksa I → i ("Kirtasiye", "Kırtasıye" değil)
+function title(s) { s = String(s || ''); var tr = /[ıİşŞğĞüÜöÖçÇ]/.test(s); return s.split(/\s+/).slice(0, 3).map(function(w) { var r = w.slice(1); return w.charAt(0) + (tr ? r.toLocaleLowerCase('tr-TR') : r.toLowerCase()); }).join(' '); }
+function guess(sp, shop) {
+  if (!sp || !shop) return null;
+  var f = fold(shop), rules = sp.rules || [], shops = sp.shops || {};
+  for (var i = 0; i < rules.length; i++) if (rules[i][0] && f.indexOf(rules[i][0]) >= 0) return { cat: rules[i][1], name: '' };
+  var ws = f.split(/[^a-z0-9]+/);
+  for (var j = 0; j < ws.length; j++) if (ws[j].length >= 3 && shops[ws[j]]) return { cat: shops[ws[j]][0], name: shops[ws[j]][1] };
+  return null;
+}
+function showMove(rec, p) {
+  var sp = (rec && rec.spend) || {}, g = p.d === 'out' ? guess(sp, p.s) : null, lines = [];
+  var name = (g && g.name) || title(p.s), head = (p.d === 'in' ? '💰 ' : '💳 ') + money(p.a, p.c) + (name ? ' · ' + name : '') + (p.d === 'in' ? ' geldi' : '');
+  if (g && g.cat) {
+    var left = sp.left && Object.prototype.hasOwnProperty.call(sp.left, g.cat) ? sp.left[g.cat] - (p.c === 'TRY' || !p.c ? p.a : 0) : null;
+    lines.push(g.cat + (left == null ? '' : left < 0 ? ' · bütçe ' + money(-left) + ' aşıldı' : ' · bütçede ' + money(left) + ' kaldı'));
+  }
+  lines.push('Uygulamayı açınca kaydedilir.');
+  return self.registration.showNotification(head, {
+    body: lines.join('\n'), icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'ft-mv-' + (p.t || Date.now()), data: { url: './index.html#ozet' }
+  });
+}
+function payload(e) { try { var j = e.data && e.data.json(); return j && j.k === 'mv' && j.a > 0 ? j : null; } catch (err) { return null; } }
+
 self.addEventListener('push', function(e) {
+  var p = payload(e);
   e.waitUntil(readRecord().then(function(rec) {
+    if (p) return showMove(rec, p);
     return pushKind(rec).then(function(kind) { return kind === 'spend' ? showSpend(rec) : showDue((rec && rec.items) || []); });
   }));
 });

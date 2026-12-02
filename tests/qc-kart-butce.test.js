@@ -92,6 +92,7 @@ srv.listen(0, async () => {
   eq('harcama notu: işyeri, tutar, kategori, bütçe durumu, güvenle harcanabilir', [/^Migros ₺245,90 → Market \(bütçe ₺5\.745,90 aşıldı\)/.test(sn), /güvenle harcanabilir: /.test(sn)], [true, true]);
   const snap = await page.evaluate(() => App.Push.spendSnap());
   eq('bildirim özeti (cihazda): güvenle harcanabilir ve bütçe satırı', [/güvenle harcanabilir: /.test(snap.safe), snap.lines], [true, ['Market: ₺5.745,90 aşıldı']]);
+  eq('hareket bildirimi için cihazdaki özet: işyeri → [kategori, uygulamadaki adı], aylık bütçe kalanı', await page.evaluate(() => { const s = App.Push.spendSnap(); return [s.shops.migros, s.shops.buzdolabi, s.left]; }), [['Market', 'Migros'], ['Market', 'Buzdolabı'], { Market: -5745.9 }]);
   eq('gelir ya da aktarım için harcama notu yok', await page.evaluate(() => App.BankSms.spendNote(App.BankSms.ingest([{ id: 78, text: 'Hesabiniza 20.10.2027 tarihinde 45.000,00 TL MAAS ODEMESI yatirilmistir. Ziraat', label: 'abcdefgh_u_a', receivedAt: Date.now() }]))), '');
 
   // 6) Gerçek verideki durum: kartlar ayın 13'ünde eklendi, eklenmeden önceki ekstre satırları içeri aktarıldı (preOpen; önceki aylar yalnız

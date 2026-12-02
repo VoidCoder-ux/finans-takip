@@ -1248,7 +1248,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
     <div class="set-sub" style="margin-bottom:12px">Bu cihazdaki tüm işlemler, hesaplar ve ayarlar silinir. Önce yedek almanız önerilir.</div>
     <button class="btn btn-sm btn-ghost" style="border-color:var(--red);color:var(--red)" onclick="App.Settings.wipe()">Tüm Verileri Sil</button>
   </div>
-  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.11.4.12</div>
+  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.12.1.0</div>
 </section>
 
 </main>
@@ -6415,6 +6415,14 @@ App.Push=(function(){
     var out={at:Date.now(),safe:'',lines:[]};
     try{var sf=App.Payday.safe();out.safe=(sf.salary?'Maaşa kadar ('+fd(sf.until)+')':'Ay sonuna kadar')+' güvenle harcanabilir: '+(sf.amount<0?'−'+fmt(-sf.amount):fmt(sf.amount))+(sf.perDay>0?' (günde '+fmt(sf.perDay)+')':'')}catch(e){}
     try{var b=S.budgets();Object.keys(b).filter(function(c){return b[c]>0}).map(function(c){return App.Budget.status(c)}).sort(function(x,y){return y.pct-x.pct}).slice(0,3).forEach(function(s){var left=roundMoney(s.limit-s.spent);out.lines.push(s.cat+': '+(left<0?fmt(-left)+' aşıldı':fmt(left)+' kaldı'))})}catch(e){}
+    // Bildirimde kategori ve bütçe: şifreli push'taki işyeri adı bu cihazda kategoriye çevrilir (sunucu kategoriyi ve bütçeyi bilmez).
+    // left: aylık bütçesi olan kategorinin kalanı; rules: "Notta geçer" kuralları; shops: işyerinin ilk sözcüğü → [kategori, uygulamadaki adı]
+    try{var lb={};Object.keys(S.budgets()).forEach(function(c){if(S.budgets()[c]>0&&App.Budget.period(c)==='month'){var s2=App.Budget.status(c);lb[c]=roundMoney(s2.limit-s2.spent)}});out.left=lb}catch(e){out.left={}}
+    out.rules=S.rules().filter(function(r){return r.active&&r.field==='note'&&EC.indexOf(r.category)>=0}).map(function(r){return[nameFold(r.value),r.category]}).slice(0,100);
+    var shops={},GEN=/^(kart|akbank|banka|giden|gelen|hesaptan|hesap|havale|eft|fast|odeme|harcama|market)$/;
+    S.txns().filter(function(t){return t.type==='expense'&&!isTransfer(t)&&t.note&&t.category}).sort(function(x,y){return x.date<y.date?-1:x.date>y.date?1:0}).slice(-400).forEach(function(t){
+      var n=String(t.note),p=n.indexOf(' · ')>=0?n.split(' · ').pop():n,w=nameFold(p).split(/[^a-z0-9]+/).filter(function(x){return x.length>=3&&!GEN.test(x)})[0];if(w)shops[w]=[t.category,p.slice(0,30)]});
+    out.shops=shops;
     return out;
   }
   function refresh(force){
@@ -6422,9 +6430,11 @@ App.Push=(function(){
     var c=App.Sync.cfg(),p=plan(),sp=spendOn();
     return IDB.set('reminders',{updated:Date.now(),items:p.items,api:c.url,spend:sp?spendSnap():null}).then(_sub).then(function(sub){
       if(!sub)return false;
-      var sig=sub.endpoint+'|'+p.days.join(',')+'|'+td()+'|'+(sp?1:0);
+      // Aboneliğin genel anahtarları (p256dh, auth): sunucu hareket bildiriminin içeriğini yalnız bu cihazın çözebileceği şekilde şifreler
+      var j=sub.toJSON?sub.toJSON():{},keys=j&&j.keys&&j.keys.p256dh&&j.keys.auth?{p256dh:j.keys.p256dh,auth:j.keys.auth}:null;
+      var sig=sub.endpoint+'|'+p.days.join(',')+'|'+td()+'|'+(sp?1:0)+'|'+(keys?1:0);
       if(!force&&sig===_lastSent)return true;
-      return App.Sync.api(c,'PUT','/push/'+c.deviceId,{endpoint:sub.endpoint,pingDays:p.days,spend:sp}).then(function(r){if(r.status!==200)throw new Error('Bildirim kaydı başarısız ('+r.status+').');_lastSent=sig;return true});
+      return App.Sync.api(c,'PUT','/push/'+c.deviceId,{endpoint:sub.endpoint,pingDays:p.days,spend:sp,keys:keys}).then(function(r){if(r.status!==200)throw new Error('Bildirim kaydı başarısız ('+r.status+').');_lastSent=sig;return true});
     }).catch(function(e){console.warn('push refresh',e);return false});
   }
   function enable(){
@@ -6449,7 +6459,7 @@ App.Push=(function(){
     var el=document.getElementById('pushArea');if(!el)return;
     // Açma düğmesi Bildirimler kartında tek (App.Notifications); burada yalnız açıkken kapatma ve gizlilik notu
     el.innerHTML=enabled()&&App.Sync.configured()?'<div class="set-sub" style="margin:6px 0">Sunucu yalnız bildirim günlerini bilir; ödeme ayrıntısı bu cihazda kalır.</div>'+
-      '<div class="set-sub" style="margin:6px 0"><b>Harcama bildirimi:</b> '+(spendOn()?'açık. Bankanın mesajı (SMS, e-posta, bildirim) gelince bu telefona haber verilir: maaşa kadar güvenle harcanabilir tutar ve bütçesi en dar kategoriler. Harcamanın ayrıntısı sunucuya ya da bildirime yazılmaz.':'kapalı.')+'</div>'+
+      '<div class="set-sub" style="margin:6px 0"><b>Harcama bildirimi:</b> '+(spendOn()?'açık. Bankanın mesajı (SMS, e-posta, bildirim) gelince bu telefona hemen haber verilir: tutar, işyeri, tahmini kategori ve o kategorinin bütçesinde kalan. Bildirimin içeriği yalnız bu telefonun çözebileceği şekilde şifreli gider; kategori ve bütçe bu telefonda hesaplanır. Hareket uygulamayı açınca kaydedilir.':'kapalı.')+'</div>'+
       '<button class="btn btn-sm btn-ghost" onclick="App.Push.toggleSpend()">'+(spendOn()?'Harcama bildirimini kapat':'Harcama bildirimini aç')+'</button> <button class="btn btn-sm btn-ghost" onclick="App.Push.disable()">Kapalıyken bildirimi kapat</button>':'';
     if(App.Notifications)App.Notifications.syncBtn();
   }

@@ -81,8 +81,46 @@ export function extractEmail(raw, dateMs) {
 // Reklam ("chip-para kazanın", "indirim"), fatura/ekstre hatırlatması ("son ödeme tarihi", "kesilecektir") ve ret satırlı ticari SMS'e
 // bildirim gitmez; bunlar gelen kutusuna yine girer, uygulama ayrıca ayıklar
 const DONE_RE = /(yapil(di|mistir)|gerceklest(i|irildi|irilmistir)|gerceklesmistir|gonderil(di|mistir)|yatiril(di|mistir)|gel(di|mistir)|cekil(di|mistir)|tahsil edil(di|mistir)|borclandiril(di|mistir)|aktaril(di|mistir)|oden(di|mistir)|iade edil(di|mistir))/;
-const AD_RE = /(kampanya|cekilis|smsistemiyorum|sms (almak|iptal)|ret.{0,25}(yaz|gonder)|ret icin|katil(im|mak) icin|son gun)/;
+const AD_RE = /(kampanya|cekilis|smsistemiyorum|sms (almak|iptal)|\bret\b.{0,25}(yaz|gonder)|ret icin|katil(im|mak) icin|son gun)/;
 export function isMovement(text) { const f = fold(text); return DONE_RE.test(f) && !AD_RE.test(f); }
+
+// Hareket bildirimi için kısa özet: tutar, para birimi, yön (out: harcama/giden, in: gelen) ve işyeri. Yalnız cihaza şifreli giden push'un
+// içine yazılır, sunucuda saklanmaz. Asıl çözümleme ve kayıt uygulamada yapılır; burası yalnız bildirimin metni içindir
+const CUR = { tl: 'TRY', try: 'TRY', '₺': 'TRY', usd: 'USD', eur: 'EUR', gbp: 'GBP' };
+const NOT_PAID = /(limit|bakiye|kullanilabilir|puan|chip|kalan|asgari|borc|son odeme|faiz|kazandin)/;
+const SHOP_NOISE = /^(\d[\d.:/,*x-]*|[*x.]+\d*|kartiniz(la|dan)?|karti|ile|biten|sonlanan|nolu|tarihinde|tarih|saat|tutarinda|isyeri|uye|banka|kredi|axess|wings|bonus|world|worldcard|asil|ek|temassiz)$/;
+function num(raw) {
+  let s = String(raw).replace(/\s/g, ''); const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
+  if (c >= 0 && d >= 0) { const dec = c > d ? ',' : '.'; s = s.split(dec === '.' ? ',' : '.').join('').replace(dec, '.'); }
+  else if (c >= 0) s = /,\d{1,2}$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (d >= 0 && /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s); return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+}
+export function pushSummary(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim(), f = fold(t), same = f.length === t.length;
+  const re = /(?:(tl|try|₺|usd|eur|gbp)\s*)?(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?:\s*(tl|try|₺|usd|eur|gbp)\b)?/g;
+  let m, amt = null;
+  while ((m = re.exec(f))) {
+    const cur = m[1] || m[3]; if (!cur) continue; const v = num(m[2]); if (!(v > 0)) continue;
+    if (NOT_PAID.test(f.slice(Math.max(0, m.index - 32), m.index).split(/[.;!]\s/).pop())) continue;
+    amt = { a: v, c: CUR[cur] || 'TRY' }; break;
+  }
+  if (!amt) return null;
+  const dir = /(hesabiniza|yatiril|gelmistir|geldi|gelen (eft|fast|havale)|iade)/.test(f) && !/(harcama|alisveris|hesabinizdan|kartinizla|kartinizdan)/.test(f) ? 'in' : 'out';
+  let shop = '';
+  const pats = [/isyeri\s*(?:adi)?\s*[:-]\s*([^,;\n]{2,40}?)(?=\s+(?:kart|islem|tarih|tutar|kalan|limit|saat|referans)\w*(?:\s+\w+)?\s*:|[,;]|$)/,
+    /([a-z0-9][a-z0-9 .&*\/-]{1,48}?)\s+(?:uye\s+)?(?:firmasindan|isyerinde|isyerinden|isyerine|magazasindan)/,
+    /tutarinda\s+(?:\d{1,2}\s+ay\s+vadeli\s+)?([a-z][a-z0-9 &\/.,+-]{1,48}?)\s+harcamasi/,
+    /([a-z0-9][a-z0-9 .&*\/-]{1,40}?)'(?:dan|den|tan|ten)\b/];
+  for (const p of pats) {
+    const x = p.exec(f); if (!x) continue;
+    const at = x.index + x[0].indexOf(x[1]), raw = (same ? t : f).substr(at, x[1].length).trim().split(/\s+/), fw = f.substr(at, x[1].length).trim().split(/\s+/);
+    let k = fw.length; while (k > 0 && !SHOP_NOISE.test(fw[k - 1])) k--;
+    const w = raw.slice(k).slice(0, 4).join(' ').replace(/[\s.*\/-]+$/, '');
+    if (w.replace(/[^A-Za-z0-9ÇĞİÖŞÜçğıöşü]/g, '').length >= 2) { shop = w.slice(0, 40); break; }
+  }
+  return { a: amt.a, c: amt.c, d: dir, s: shop };
+}
 
 export function screenSms(text) {
   const t = String(text || '').replace(/\u0000/g, '').trim();
@@ -165,7 +203,7 @@ export async function postSms(env, key, request, now = Date.now()) {
   await mark('stored');
   await env.DB.prepare('INSERT INTO sms_inbox (vault_id, label, text, text_hash, received_at) VALUES (?, ?, ?, ?, ?)').bind(row.vault_id, row.label, s.text, hash, now).run();
   if (seenHash) await env.DB.prepare('INSERT OR IGNORE INTO sms_seen (hash, vault_id, at) VALUES (?, ?, ?)').bind(seenHash, row.vault_id, now).run();
-  return { status: 200, body: { stored: true }, vault: row.vault_id, test: s.text.toLowerCase().includes('ailekasasi-test'), move: isMovement(s.text) };
+  return { status: 200, body: { stored: true }, vault: row.vault_id, test: s.text.toLowerCase().includes('ailekasasi-test'), move: isMovement(s.text), sum: pushSummary(s.text) };
 }
 
 // Kasa sahibi (Bearer kasa belirteci) uçları: /v1/vault/:id/sms-key/:label (PUT/DELETE), /v1/vault/:id/inbox (GET), /inbox/ack (POST)

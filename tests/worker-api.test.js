@@ -30,7 +30,7 @@ async function api(method, path, token, body, extra) { // extra: ek başlıklar
 
   // Sahte push servisi: VAPID imzasını doğrula
   const hits = [];
-  const srv = http.createServer((q, s) => { hits.push({ url: q.url, auth: q.headers.authorization, ttl: q.headers.ttl, len: q.headers['content-length'] }); s.writeHead(q.url.includes('gone') ? 410 : 201); s.end(); });
+  const srv = http.createServer((q, s) => { const bufs = []; q.on('data', c => bufs.push(c)); q.on('end', () => { hits.push({ url: q.url, auth: q.headers.authorization, ttl: q.headers.ttl, len: q.headers['content-length'], enc: q.headers['content-encoding'] || '', body: Buffer.concat(bufs) }); s.writeHead(q.url.includes('gone') ? 410 : 201); s.end(); }); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const ep = 'http://127.0.0.1:' + srv.address().port;
   const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
@@ -85,9 +85,30 @@ async function api(method, path, token, body, extra) { // extra: ek başlıklar
     eq('bank message: spend push only to opted-in device, no payload, 1h TTL', hits.map(x => [x.url, x.len, x.ttl]), [['/sub/spend', '0', '3600']]);
     eq('push-kind says spend', await api('POST', '/v1/push-kind', null, { endpoint: ep + '/sub/spend' }).then(r => r.body.kind), 'spend');
     hits.length = 0;
+    await api('POST', '/v1/sms/' + key, null, { text: 'BIM firmasindan 752,50 TL tutarinda islem yapildi.' });
+    await new Promise(r => setTimeout(r, 800));
+    eq('same amount from another channel within 10 minutes: no second push', hits.length, 0);
     await api('POST', '/v1/sms/' + key, null, { text: '5926 ile biten kartinizla A101 firmasindan 99,90 TL islem yapilmistir.' });
     await new Promise(r => setTimeout(r, 800));
-    eq('second message within 10 minutes: no second push', hits.length, 0);
+    eq('different amount within 10 minutes: pushed (every movement)', hits.map(x => x.url), ['/sub/spend']);
+    // Cihaz anahtarı varsa içerik şifreli gider (RFC 8291): tutar, yön, işyeri; yalnız bu cihazın özel anahtarıyla çözülür
+    const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys(); const authSecret = crypto.randomBytes(16);
+    await api('PUT', '/v1/vault/' + id2 + '/push/devK0001', t2, { endpoint: ep + '/sub/keyed', pingDays: [], spend: true, keys: { p256dh: b64u(ecdh.getPublicKey()), auth: b64u(authSecret) } });
+    hits.length = 0;
+    await api('POST', '/v1/sms/' + key, null, { text: '5926 ile biten kartinizla MIGROS TICARET isyerinde 1.245,90 TL harcama yapilmistir. Kullanilabilir limit: 2.000,00 TL' });
+    await new Promise(r => setTimeout(r, 1000));
+    const kh = hits.find(x => x.url === '/sub/keyed');
+    let dec = null;
+    if (kh && kh.body.length) {
+      const b = kh.body, salt = b.subarray(0, 16), idl = b[20], as = b.subarray(21, 21 + idl), ct = b.subarray(21 + idl), ua = ecdh.getPublicKey(), sh = ecdh.computeSecret(as);
+      const hk = (s, ikm, info, len) => Buffer.from(crypto.hkdfSync('sha256', ikm, s, info, len));
+      const ikm = hk(authSecret, sh, Buffer.concat([Buffer.from('WebPush: info\0'), ua, as]), 32);
+      const d = crypto.createDecipheriv('aes-128-gcm', hk(salt, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16), hk(salt, ikm, Buffer.from('Content-Encoding: nonce\0'), 12));
+      d.setAuthTag(ct.subarray(ct.length - 16)); const p = Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]);
+      dec = JSON.parse(p.subarray(0, p.lastIndexOf(2)).toString('utf8'));
+    }
+    eq('keyed device: encrypted payload (aes128gcm) with amount and shop', [kh && kh.enc, dec && [dec.k, dec.a, dec.c, dec.d, dec.s]], ['aes128gcm', ['mv', 1245.9, 'TRY', 'out', 'MIGROS TICARET']]);
+    eq('device without keys: still empty push', (hits.find(x => x.url === '/sub/spend') || {}).len, '0');
   }
   // Anlık eşitleme: WebSocket (belirteç alt protokolde); yazan cihaza değil diğerlerine {version} haberi
   if (typeof WebSocket !== 'undefined' && cfg.live) {
