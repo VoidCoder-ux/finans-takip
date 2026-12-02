@@ -144,7 +144,7 @@ const TOMORROW = iso(new Date(Date.now() + 864e5));
   const regId = await new Promise(async res => { cdp.on('ServiceWorker.workerRegistrationUpdated', e => { const r = e.registrations.find(x => !x.isDeleted); if (r) res(r.registrationId); }); await cdp.send('ServiceWorker.enable'); setTimeout(() => res(null), 3000); });
   if (regId) {
     await cdp.send('ServiceWorker.deliverPushMessage', { origin: BASE, registrationId: regId, data: '' });
-    await new Promise(r => setTimeout(r, 800));
+    await new Promise(r => setTimeout(r, 2000));
     const shown = await A.page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.getNotifications()).then(n => n.map(x => x.title + ' | ' + x.body)));
     eq('service worker shows local reminder text on push', shown.some(s => /Kira/.test(s) && /yarın/.test(s)), true);
   } else { fail++; console.log('✗ service worker registration not found'); }

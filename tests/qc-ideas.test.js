@@ -205,7 +205,7 @@ srv.listen(0, async () => {
   {
     const code = fs.readFileSync(path.join(R, 'sw.js'), 'utf8');
     // rec: cihazdaki kayıt (items ya da {items, api, spend}); kind: sunucunun push türü cevabı (null: sunucuya ulaşılamaz)
-    const run = (items, now, rec, kind) => new Promise(res => {
+    const run = (items, now, rec, kind, data) => new Promise(res => {
       const shown = [], h = {}, asked = [];
       const RealDate = Date, fixed = new RealDate(now + 'T09:00:00').getTime();
       function D(...a) { return a.length ? new RealDate(...a) : new RealDate(fixed); } D.now = () => fixed; D.prototype = RealDate.prototype;
@@ -215,7 +215,7 @@ srv.listen(0, async () => {
       const fetch = (u, o) => { asked.push([u, JSON.parse(o.body).endpoint]); return kind === null ? Promise.reject(new Error('offline')) : Promise.resolve({ ok: true, json: () => Promise.resolve(kind) }); };
       shown.asked = asked;
       vm.runInNewContext(code, { self, indexedDB: idb, caches: {}, fetch, URL, Promise, Date: D, setTimeout, console, JSON });
-      h.push({ waitUntil: p => p.then(() => res(shown)) });
+      h.push({ data: data === undefined ? null : { json: () => { if (data === 'bozuk') throw new Error('bad json'); return data; } }, waitUntil: p => p.then(() => res(shown)) });
     });
     const items = [{ date: '2026-11-01', kind: 'summary', title: '📊 Ekim 2026 özeti', text: 'Gelir ₺1,00' }, { date: '2026-11-02', text: '−₺7.500,00 Kira (Tekrarlayan)' }];
     eq('1 Kasım: özet ayrı bildirim + yarınki kira', await run(items, '2026-11-01'), [['📊 Ekim 2026 özeti', 'Gelir ₺1,00', 'ft-month'], ['💰 Yaklaşan ödeme', 'yarın: −₺7.500,00 Kira (Tekrarlayan)', 'ft-due']]);
@@ -231,6 +231,16 @@ srv.listen(0, async () => {
     eq('sunucuya ulaşılamazsa ödeme hatırlatması', (await run(null, '2026-10-31', rec, null))[0][2], 'ft-due');
     const s5 = await run(null, '2026-10-31', { items, api: 'https://kasa.example', spend: null }, { kind: 'spend', at: at });
     eq('harcama bildirimi kapalıysa sunucuya sorulmaz', [s5[0][2], s5.asked.length], ['ft-due', 0]);
+    // Hareket bildirimi (şifreli içerik, tarayıcı çözer): tutar + işyeri; kategori cihazdaki işyeri geçmişinden ya da kuraldan, bütçe kalanı bu tutar düşülerek
+    const sp6 = { safe: '', lines: [], left: { Market: 1902.5, 'Ev ve Bakım': 300 }, rules: [['yildiz hirdavat', 'Ev ve Bakım']], shops: { bim: ['Market', 'BİM'], migros: ['Market', 'Migros'] } };
+    const rec6 = { items, api: 'https://kasa.example', spend: sp6 };
+    const m1 = await run(null, '2026-10-30', rec6, { kind: 'spend', at: at }, { k: 'mv', a: 752.5, c: 'TRY', d: 'out', s: 'BIM BIM-T101-MERKEZ', t: 1 });
+    eq('harcama: tutar, uygulamadaki adı, kategori, bütçede kalan (bu harcama düşülmüş); sunucuya sorulmaz', [m1, m1.asked.length], [[['💳 ₺752,50 · BİM', 'Market · bütçede ₺1.150,00 kaldı\nUygulamayı açınca kaydedilir.', 'ft-mv-1']], 0]);
+    eq('kural ile kategori; bütçe aşılırsa "aşıldı"', (await run(null, '2026-10-30', rec6, null, { k: 'mv', a: 450, c: 'TRY', d: 'out', s: 'YILDIZ HIRDAVAT LTD', t: 2 }))[0].slice(0, 2), ['💳 ₺450,00 · Yildiz Hirdavat Ltd', 'Ev ve Bakım · bütçe ₺150,00 aşıldı\nUygulamayı açınca kaydedilir.']);
+    eq('tanınmayan işyeri: yalnız tutar ve adı', (await run(null, '2026-10-30', rec6, null, { k: 'mv', a: 99.9, c: 'TRY', d: 'out', s: 'KUZEY KIRTASIYE', t: 3 }))[0].slice(0, 2), ['💳 ₺99,90 · Kuzey Kirtasiye', 'Uygulamayı açınca kaydedilir.']);
+    eq('gelen para', (await run(null, '2026-10-30', rec6, null, { k: 'mv', a: 45000, c: 'TRY', d: 'in', s: '', t: 4 }))[0].slice(0, 2), ['💰 ₺45.000,00 geldi', 'Uygulamayı açınca kaydedilir.']);
+    eq('her hareket ayrı bildirim (etiket farklı)', [m1[0][2], (await run(null, '2026-10-30', rec6, null, { k: 'mv', a: 10, c: 'TRY', d: 'out', s: 'BIM', t: 5 }))[0][2]], ['ft-mv-1', 'ft-mv-5']);
+    eq('içerik bozuksa eski yol (sunucuya türü sorulur)', (await run(null, '2026-10-30', rec, { kind: 'spend', at: at - 60000 }, 'bozuk'))[0][0], '🏦 Yeni banka hareketi');
     // Çevrimdışı kopya: yalnız uygulama sayfasının (HTML) yanıtı "index.html" diye saklanır; manifest.json gibi başka bir adrese
     // gidilmesi onu ezmez
     const nav = (p, type) => new Promise(res => {

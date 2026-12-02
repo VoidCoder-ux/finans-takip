@@ -180,7 +180,7 @@ async function route(request, env, url, ctx) {
     if (r.vault) {
       notifyHub(env, ctx, r.vault, 0, '', 'inbox');
       // Harcama bildirimi: içeriksiz push; metni telefon kendi verisinden yazar (bağlantı denemesi, reklam ve hatırlatma mesajı hariç)
-      if (!r.test && r.move && ctx) ctx.waitUntil(sendSpendPushes(env, r.vault).catch(e => console.warn('spend push', e && e.message)));
+      if (!r.test && r.move && ctx) ctx.waitUntil(sendSpendPushes(env, r.vault, Date.now(), r.sum).catch(e => console.warn('spend push', e && e.message)));
     }
     return json(r.body, r.status);
   }
@@ -299,9 +299,12 @@ async function route(request, env, url, ctx) {
       const days = Array.isArray(body.pingDays) ? body.pingDays.filter(d => typeof d === 'string' && DAY_RE.test(d)).slice(0, 400) : [];
       const now = Date.now();
       await ensurePushCols(env);
-      await env.DB.prepare(`INSERT INTO push_subs (vault_id, device_id, endpoint, ping_days, created_at, updated_at, spend) VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(vault_id, device_id) DO UPDATE SET endpoint = excluded.endpoint, ping_days = excluded.ping_days, updated_at = excluded.updated_at, spend = excluded.spend`)
-        .bind(id, device, ep.toString(), JSON.stringify([...new Set(days)].sort()), now, now, body.spend === true ? 1 : 0).run();
+      // Aboneliğin şifreleme anahtarları (RFC 8291): bildirim içeriği yalnız bu cihazda çözülür; yoksa içeriksiz push
+      const k = body.keys && typeof body.keys === 'object' ? body.keys : {}, okKey = (v, n) => typeof v === 'string' && v.length >= n && v.length <= 200 && /^[A-Za-z0-9_-]+=*$/.test(v);
+      const p256 = okKey(k.p256dh, 80) ? k.p256dh : null, auth = okKey(k.auth, 16) ? k.auth : null;
+      await env.DB.prepare(`INSERT INTO push_subs (vault_id, device_id, endpoint, ping_days, created_at, updated_at, spend, p256dh, auth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(vault_id, device_id) DO UPDATE SET endpoint = excluded.endpoint, ping_days = excluded.ping_days, updated_at = excluded.updated_at, spend = excluded.spend, p256dh = excluded.p256dh, auth = excluded.auth`)
+        .bind(id, device, ep.toString(), JSON.stringify([...new Set(days)].sort()), now, now, body.spend === true ? 1 : 0, p256, auth).run();
       return json({ ok: true, days: days.length });
     }
     if (request.method === 'DELETE') {
@@ -361,23 +364,53 @@ export async function vapidAuthHeader(env, endpoint, now = Date.now()) {
 // Eski kurulumlarda harcama bildirimi sütunları yoksa ilk kullanımda eklenir (varsa ALTER hata verir, yok sayılır)
 let _pushCols = null;
 export function ensurePushCols(env) {
-  if (!_pushCols) _pushCols = Promise.all(['spend INTEGER NOT NULL DEFAULT 0', 'last_kind TEXT', 'kind_at INTEGER']
+  if (!_pushCols) _pushCols = Promise.all(['spend INTEGER NOT NULL DEFAULT 0', 'last_kind TEXT', 'kind_at INTEGER', 'p256dh TEXT', 'auth TEXT', 'last_amt REAL']
     .map(c => env.DB.prepare('ALTER TABLE push_subs ADD COLUMN ' + c).run().catch(() => {})));
   return _pushCols;
 }
 
-// Banka mesajı gelen kutusuna girince: harcama bildirimini açmış cihazlara içeriksiz push (en çok dakikada bir)
-export async function sendSpendPushes(env, vaultId, now = Date.now()) {
+// ---- Şifreli push içeriği (RFC 8291, aes128gcm) ----
+const b64d = s => { const t = String(s).replace(/=+$/, '').replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(t + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0)); };
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+async function hkdf(salt, ikm, info, len) {
+  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, k, len * 8));
+}
+export async function encryptPush(p256dh, auth, plain) {
+  const ua = b64d(p256dh), secret = b64d(auth), te = new TextEncoder();
+  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const as = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, kp.privateKey, 256));
+  const ikm = await hkdf(secret, shared, cat(te.encode('WebPush: info'), new Uint8Array([0]), ua, as), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, cat(te.encode('Content-Encoding: aes128gcm'), new Uint8Array([0])), 16);
+  const nonce = await hkdf(salt, ikm, cat(te.encode('Content-Encoding: nonce'), new Uint8Array([0])), 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, cat(typeof plain === 'string' ? te.encode(plain) : plain, new Uint8Array([2]))));
+  const head = new Uint8Array(21); head.set(salt, 0); new DataView(head.buffer).setUint32(16, 4096); head[20] = as.length;
+  return cat(head, as, ct);
+}
+
+// Banka mesajı gelen kutusuna girince: hareket bildirimini açmış cihazlara push. Cihazın anahtarı ve mesajın özeti (tutar, işyeri) varsa
+// içerik şifreli gider (yalnız o cihaz çözer); yoksa içeriksiz. Aynı tutar 10 dakika içinde başka kanaldan (SMS + e-posta + bildirim)
+// gelirse aynı harcamadır, yeniden bildirilmez; farklı tutar her zaman bildirilir. Özetsiz (içeriksiz) push en çok 10 dakikada bir
+export async function sendSpendPushes(env, vaultId, now = Date.now(), sum = null) {
   if (!env.VAPID_PRIVATE_JWK || !vapidPublicKey(env)) return { sent: 0, removed: 0, failed: 0 };
   await ensurePushCols(env);
-  const { results } = await env.DB.prepare('SELECT device_id, endpoint FROM push_subs WHERE vault_id = ? AND spend = 1 AND (kind_at IS NULL OR last_kind <> ? OR kind_at < ?)')
-    .bind(vaultId, 'spend', now - SPEND_GAP_MS).all();
+  const { results } = await env.DB.prepare('SELECT device_id, endpoint, p256dh, auth, last_kind, kind_at, last_amt FROM push_subs WHERE vault_id = ? AND spend = 1').bind(vaultId).all();
   let sent = 0, removed = 0, failed = 0;
   for (const s of results || []) {
+    const recent = s.last_kind === 'spend' && s.kind_at && s.kind_at >= now - SPEND_GAP_MS;
+    if (recent && (!sum || s.last_amt == null || Math.abs(s.last_amt - sum.a) < 0.01)) continue;
     try {
-      const res = await fetch(s.endpoint, { method: 'POST', headers: { Authorization: await vapidAuthHeader(env, s.endpoint, now), TTL: '3600', Urgency: 'high', 'Content-Length': '0' } });
+      const h = { Authorization: await vapidAuthHeader(env, s.endpoint, now), TTL: '3600', Urgency: 'high' };
+      let body = null;
+      if (sum && s.p256dh && s.auth) { body = await encryptPush(s.p256dh, s.auth, JSON.stringify({ k: 'mv', a: sum.a, c: sum.c, d: sum.d, s: sum.s, t: now })); h['Content-Encoding'] = 'aes128gcm'; h['Content-Type'] = 'application/octet-stream'; }
+      else h['Content-Length'] = '0';
+      const res = await fetch(s.endpoint, { method: 'POST', headers: h, body });
       if (res.status === 404 || res.status === 410) { await env.DB.prepare('DELETE FROM push_subs WHERE vault_id = ? AND device_id = ?').bind(vaultId, s.device_id).run(); removed++; }
-      else if (res.ok) { await env.DB.prepare('UPDATE push_subs SET last_kind = ?, kind_at = ? WHERE vault_id = ? AND device_id = ?').bind('spend', now, vaultId, s.device_id).run(); sent++; }
+      else if (res.ok) { await env.DB.prepare('UPDATE push_subs SET last_kind = ?, kind_at = ?, last_amt = ? WHERE vault_id = ? AND device_id = ?').bind('spend', now, sum ? sum.a : null, vaultId, s.device_id).run(); sent++; }
       else { failed++; console.warn('spend push', res.status); }
     } catch (e) { failed++; console.warn('spend push error', e && e.message); }
   }

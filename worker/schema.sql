@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS push_subs (
   spend       INTEGER NOT NULL DEFAULT 0,-- 1: banka mesajı gelince bu cihaza harcama bildirimi (içeriksiz)
   last_kind   TEXT,                      -- son push neden atıldı: 'due' (ödeme günü) | 'spend' (banka mesajı); service worker sorar
   kind_at     INTEGER,                   -- son push zamanı (ms)
+  p256dh      TEXT,                      -- aboneliğin genel anahtarı (RFC 8291): hareket bildirimi içeriği yalnız bu cihazda çözülür
+  auth        TEXT,                      -- aboneliğin doğrulama sırrı (RFC 8291)
+  last_amt    REAL,                      -- son hareket bildiriminin tutarı (aynı harcama başka kanaldan gelirse yeniden bildirilmez)
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL,
   PRIMARY KEY (vault_id, device_id)
