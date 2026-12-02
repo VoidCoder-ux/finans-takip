@@ -1,17 +1,17 @@
-# Graph Report - finans-takip  (2026-11-30)
+# Graph Report - finans-takip  (2026-12-02)
 
 ## Corpus Check
-- 86 files · ~229,806 words
+- 87 files · ~232,324 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 4, .example 1, .toml 1)
 
 ## Summary
-- 1146 nodes · 1483 edges · 67 communities (64 shown, 3 thin omitted)
+- 1169 nodes · 1519 edges · 69 communities (66 shown, 3 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e29c9789`
+- Built from commit: `a79b64a9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -30,7 +30,7 @@
 - insights.test.js
 - qc-audit.test.js
 - qc-dupes.test.js
-- bank-sms.test.js
+- receipt.js
 - qc-calendar.test.js
 - qc-health.test.js
 - qc-kids.test.js
@@ -56,7 +56,7 @@
 - qc-owner.test.js
 - manifest.json
 - scripts
-- qc-kart-butce.test.js
+- qc-audit7.test.js
 - receipt-pdf.test.js
 - qc-owner.test.js
 - ref_path
@@ -69,7 +69,7 @@
 - sw.js
 - CLAUDE.md
 - run-all.sh
-- qc-finance2.test.js
+- qc-push.test.js
 - qc-gelisim.test.js
 - src/market.js
 - ref_http
@@ -82,6 +82,8 @@
 - qc-cards.test.js
 - 1. Uygulama Envanteri
 - ui-scan.js
+- qc-files.test.js
+- qc-stmt-format.test.js
 - Kritik Finans Hataları
 
 ## God Nodes (most connected - your core abstractions)
@@ -91,10 +93,10 @@
 4. `Aile Kasası — Yayın Öncesi Kalite Denetimi (#5)` - 11 edges
 5. `Diğer Bulgular` - 11 edges
 6. `eq()` - 10 edges
-7. `Aile Kasası — Yayın Öncesi Kalite Denetimi (#4)` - 10 edges
-8. `acc()` - 9 edges
-9. `reload()` - 9 edges
-10. `ensureSchema()` - 9 edges
+7. `postSms()` - 10 edges
+8. `Aile Kasası — Yayın Öncesi Kalite Denetimi (#4)` - 10 edges
+9. `acc()` - 9 edges
+10. `reload()` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Hesaplama / Render / Entegrasyon Fonksiyonları` --references--> `addMonths()`  [INFERRED]
@@ -111,23 +113,23 @@
 ## Import Cycles
 - None detected.
 
-## Communities (67 total, 3 thin omitted)
+## Communities (69 total, 3 thin omitted)
 
 ### Community 0 - "index.js"
-Cohesion: 0.07
-Nodes (61): RFC-8030, RFC-8292, b64url(), bearer(), cors(), ensurePushCols(), fetch(), HttpError (+53 more)
+Cohesion: 0.08
+Nodes (54): RFC-8030, RFC-8292, b64d(), b64url(), bearer(), cat(), cors(), encryptPush() (+46 more)
 
 ### Community 1 - "ref_fs"
-Cohesion: 0.05
-Nodes (28): fs, http, path, pw, R, srv, fs, http (+20 more)
+Cohesion: 0.04
+Nodes (29): fs, http, now, path, pw, R, srv, today (+21 more)
 
 ### Community 2 - "gmail-script.test.js"
 Cohesion: 0.05
 Nodes (27): crypto, { execFileSync }, fs, google(), http, MSGS, path, pw (+19 more)
 
 ### Community 3 - "ref_path"
-Cohesion: 0.04
-Nodes (24): path, { pathToFileURL }, ACC, fs, http, path, pw, R (+16 more)
+Cohesion: 0.05
+Nodes (20): path, { pathToFileURL }, crypto, RFC-8291, path, { pathToFileURL }, ACCS, fs (+12 more)
 
 ### Community 4 - "statement-import.test.js"
 Cohesion: 0.12
@@ -169,9 +171,9 @@ Nodes (13): at(), bank(), card(), fs, http, path, pay(), pw (+5 more)
 Cohesion: 0.12
 Nodes (11): ACC(), fs, http, path, pw, R, RECV, seed() (+3 more)
 
-### Community 14 - "bank-sms.test.js"
-Cohesion: 0.12
-Nodes (10): fs, http, now, path, pw, R, srv, today (+2 more)
+### Community 14 - "receipt.js"
+Cohesion: 0.25
+Nodes (15): bump(), cleanCategories(), cleanResult(), dec(), DEFAULT_BASE, MAX_TEXT, pickModel(), PREFERRED (+7 more)
 
 ### Community 15 - "qc-calendar.test.js"
 Cohesion: 0.12
@@ -273,9 +275,9 @@ Nodes (13): background_color, categories, description, display, icons, id, lang,
 Cohesion: 0.14
 Nodes (13): wrangler, devDependencies, wrangler, name, private, scripts, db:init, db:local (+5 more)
 
-### Community 40 - "qc-kart-butce.test.js"
-Cohesion: 0.13
-Nodes (10): ACC, fs, http, path, pw, R, S0, srv (+2 more)
+### Community 40 - "qc-audit7.test.js"
+Cohesion: 0.14
+Nodes (9): ACC, fs, http, path, pw, R, srv, TYPES (+1 more)
 
 ### Community 41 - "receipt-pdf.test.js"
 Cohesion: 0.19
@@ -310,10 +312,10 @@ Cohesion: 0.33
 Nodes (5): 1. Hesaplama ve veri hataları (düzeltildi), 2. Eklenen özellikler, 3. Arayüz / erişilebilirlik taraması, 4. Bilinen sınırlar (açık), Finans Takip — Denetim Raporu #3
 
 ### Community 50 - "sw.js"
-Cohesion: 0.33
-Nodes (3): ASSETS, localDay(), showDue()
+Cohesion: 0.22
+Nodes (8): ASSETS, fold(), guess(), localDay(), money(), showDue(), showMove(), title()
 
-### Community 53 - "qc-finance2.test.js"
+### Community 53 - "qc-push.test.js"
 Cohesion: 0.15
 Nodes (9): ACCS, fs, http, path, pw, R, srv, TYPES (+1 more)
 
@@ -326,8 +328,8 @@ Cohesion: 0.26
 Nodes (14): fetchCpi(), FETCHERS, fetchFunds(), fetchRates(), get(), MAX_AGE, num(), parseCpiHtml() (+6 more)
 
 ### Community 56 - "ref_http"
-Cohesion: 0.05
-Nodes (20): fs, http, LINES, path, pw, R, SEED, srv (+12 more)
+Cohesion: 0.04
+Nodes (22): ACC, fs, http, path, pw, R, S0, srv (+14 more)
 
 ### Community 57 - "date-math.test.js"
 Cohesion: 0.14
@@ -365,29 +367,37 @@ Nodes (7): 1. Uygulama Envanteri, Butonlar, Düzeltme Sonrası Regresyon Listesi
 Cohesion: 0.18
 Nodes (9): fs, http, iso(), path, pw, R, seed(), srv (+1 more)
 
+### Community 66 - "qc-files.test.js"
+Cohesion: 0.17
+Nodes (8): fs, http, path, pw, R, srv, today, TYPES
+
+### Community 67 - "qc-stmt-format.test.js"
+Cohesion: 0.17
+Nodes (9): fs, http, LINES, path, pw, R, SEED, srv (+1 more)
+
 ### Community 68 - "Kritik Finans Hataları"
 Cohesion: 0.33
 Nodes (6): FT-001, FT-002, FT-003, FT-004, FT-005, Kritik Finans Hataları
 
 ## Knowledge Gaps
-- **3 isolated node(s):** `wrangler`, `RFC-8030`, `RFC-8292`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 865 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **6 isolated node(s):** `RFC-8291`, `RFC-8291`, `wrangler`, `RFC-8291`, `RFC-8030` (+1 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 876 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `esc()` connect `statement-import.test.js` to `Finans Takip — Çok Ajanlı Denetim Raporu #2`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
-- **What connects `wrangler`, `RFC-8030`, `RFC-8292` to the rest of the system?**
-  _3 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **What connects `RFC-8291`, `RFC-8291`, `wrangler` to the rest of the system?**
+  _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `index.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06961770623742455 - nodes in this community are weakly interconnected._
-- **Why does `Sayfa Bazlı Kapsama Notları` connect `statement-import.test.js` to `1. Uygulama Envanteri`?**
+  _Cohesion score 0.07773664727657324 - nodes in this community are weakly interconnected._
+- **Why does `validDate()` connect `date-math.test.js` to `quality-regression.test.js`?**
   _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Should `ref_fs` be split into smaller, more focused modules?**
-  _Cohesion score 0.047619047619047616 - nodes in this community are weakly interconnected._
-- **Why does `validDate()` connect `date-math.test.js` to `quality-regression.test.js`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+  _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
+- **Why does `Hesaplama / Render / Entegrasyon Fonksiyonları` connect `date-math.test.js` to `1. Uygulama Envanteri`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Should `gmail-script.test.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05094130675526024 - nodes in this community are weakly interconnected._
