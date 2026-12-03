@@ -38,7 +38,10 @@ srv.listen(0, async () => {
   await page.evaluate(sd => { localStorage.clear(); localStorage.setItem('ft_setup_shown', String(Date.now())); Object.keys(sd).forEach(k => localStorage.setItem(k, JSON.stringify(sd[k]))); }, SEED);
   await page.reload(); await page.waitForTimeout(300);
   const sp = s => String(s || '').replace(/\s+/g, ' ').trim();
-  const toasts = () => page.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent));
+  // Gösterilen her bildirim kaydedilir (ekranda aynı anda en çok 2 bildirim durur, aynı mesaj üst üste yığılmaz)
+  const TLOG = () => { window.__tlog = window.__tlog || []; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('toast')) window.__tlog.push(n.textContent); }))).observe(document, { childList: true, subtree: true }); };
+  await page.addInitScript(TLOG); await page.evaluate(TLOG);
+  const toasts = () => page.evaluate(() => window.__tlog || []);
   const st = id => page.evaluate(id => { const l = S.loans().find(x => x.id === id), s = App.Loans.state(l); return [App.Loans.inst(l), Math.round(App.Loans.eff(l) * 1e6) / 1e4, s.paid, s.count, s.bal, s.remaining, s.remInterest, s.totalInterest, s.end, s.next && s.next.date, s.active]; }, id);
 
   // 1) Ödeme planı ve bugünkü durum

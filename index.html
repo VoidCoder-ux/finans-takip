@@ -368,6 +368,10 @@ input[data-money]:placeholder-shown+.money-hint{display:none}
 .stats-table th{text-align:left;padding:9px 13px;color:var(--txt2);font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
 .stats-table td:first-child{white-space:nowrap}.stats-table td{padding:10px 13px;border-bottom:1px solid var(--border)}.stats-table tr:last-child td{border-bottom:none}.stats-table tbody tr:hover td{background:var(--bg3)}
 .toast-box{position:fixed;bottom:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:7px;pointer-events:none}.toast-box .toast{pointer-events:auto}
+/* Telefonda alttaki gezinme çubuğunun üstünde (bu kural yukarıdaki genel konumdan sonra gelmeli; önceki telefon kuralı ondan önce kaldığı için eziliyordu) */
+@media(max-width:768px){.toast-box{bottom:calc(78px + env(safe-area-inset-bottom));left:12px;right:84px;align-items:stretch}}
+/* Uzun bildirim en çok 3 satır */
+.toast-txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
 .toast{padding:12px 18px;border-radius:var(--r2);font-size:.93rem;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.4);animation:tin .25s ease,tout .3s ease 2.7s forwards;max-width:300px;display:flex;align-items:center;gap:8px}
 .modal-bd{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
 .modal-bd.show{display:flex}
@@ -822,13 +826,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
 
 <section class="page active" id="page-ozet">
   <div class="ph"><div><div class="ph-title">Merhaba 👋</div><div class="ph-sub" id="todayDate"></div></div></div>
-  <div id="ozet-month"></div>
-  <div id="ozet-sms"></div>
-  <div id="ozet-cards"></div>
-  <div id="ozet-neg"></div>
-  <div id="ozet-uncat"></div>
-  <div id="ozet-monthchk"></div>
-  <div id="ozet-recsug"></div>
+  <!-- Önce ana tablo (hesaplardaki para, bu ay); onay bekleyenler, uyarılar ve öneriler hemen altında -->
   <div class="hero">
     <div class="hero-top"><div class="hero-lbl">Hesaplarımdaki Para</div><span class="hero-acc" id="heroAcc">0 Hesap</span></div>
     <div class="hero-bal" id="heroNet">₺0,00</div>
@@ -849,6 +847,13 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
     <div class="month-foot" id="mFoot"></div>
     <div class="month-cards" id="mCards" hidden></div>
   </div>
+  <div id="ozet-sms"></div>
+  <div id="ozet-cards"></div>
+  <div id="ozet-neg"></div>
+  <div id="ozet-uncat"></div>
+  <div id="ozet-monthchk"></div>
+  <div id="ozet-month"></div>
+  <div id="ozet-recsug"></div>
   <div class="cmd-box">
     <div class="cmd-row"><input type="text" id="cmdInp" aria-label="Hızlı komut: tutar ve açıklama yazın" placeholder="⚡ Hızlı yaz: 850 migros" autocomplete="off" enterkeyhint="done" oninput="App.Cmd.preview()" onkeydown="if(event.key==='Enter'){event.preventDefault();App.Cmd.run()}"/><button class="btn btn-primary btn-sm" onclick="App.Cmd.run()">İşle</button></div>
     <div class="cmd-prev" id="cmdPrev" aria-live="polite"></div>
@@ -1248,7 +1253,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
     <div class="set-sub" style="margin-bottom:12px">Bu cihazdaki tüm işlemler, hesaplar ve ayarlar silinir. Önce yedek almanız önerilir.</div>
     <button class="btn btn-sm btn-ghost" style="border-color:var(--red);color:var(--red)" onclick="App.Settings.wipe()">Tüm Verileri Sil</button>
   </div>
-  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.12.1.0</div>
+  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.12.1.1</div>
 </section>
 
 </main>
@@ -1978,8 +1983,11 @@ App.UI=(function(){
   function toast(msg,type){
     // Kayıt diske yazılamadıysa ardından gelen "eklendi" bildirimi çıkmaz; aynı hata art arda yinelenmez
     var fail=Date.now()-(window.__pfStorageErrAt||0)<1500;if(fail&&type!=='err')return;var box=document.getElementById('toasts');if(fail&&[].some.call(box.children,function(c){return c.textContent.indexOf(msg)>=0}))return;
-    var el=document.createElement('div');
-    el.className='toast '+(type||'ok');el.innerHTML=(type==='err'?'❌ ':type==='info'?'ℹ️ ':'✅ ')+esc(msg);
+    // Ekranı kaplamasın: aynı mesaj ikinci kez gösterilmez, aynı anda en çok 2 bildirim (yenisi gelince en eskisi kalkar)
+    if([].some.call(box.children,function(c){return c.getAttribute('data-msg')===String(msg)}))return;
+    while(box.children.length>=2)box.removeChild(box.firstChild);
+    var el=document.createElement('div');el.setAttribute('data-msg',String(msg));
+    el.className='toast '+(type||'ok');el.innerHTML='<span class="toast-txt">'+(type==='err'?'❌ ':type==='info'?'ℹ️ ':'✅ ')+esc(msg)+'</span>';
     // Süre metin uzunluğuna göre (hata en az 5 sn); dokununca kapanır, altındaki düğmeleri uzun süre kapatmaz
     var dur=Math.min(9000,Math.max(type==='err'?5000:3200,String(msg).length*60));
     el.setAttribute('role',type==='err'?'alert':'status');el.title='Kapatmak için dokunun';
@@ -2122,7 +2130,7 @@ App.Accounts=(function(){
     // Başka telefonda silinen hesaba girilmiş kayıt hesapsız kalır (aktarım bacakları kendi uyarısıyla düzeltilir)
     if(accs.length){var ids={},nfix=0;accs.forEach(function(a){ids[a.id]=1});txns.forEach(function(t){if(t.accountId&&!ids[t.accountId]&&!t.transferId){t.accountId='';nfix++}});if(nfix)S.saveTxns(txns)}
     accs.forEach(function(a){var computed=a.openingBalance||0;txns.forEach(function(t){if(t.accountId!==a.id||!isBalanceApplied(t,today))return;computed+=t.type==='income'?t.amount:-t.amount});var diff=roundMoney((a.balance||0)-computed);if(Math.abs(diff)>0.005){a.balance=roundMoney(computed);drifting.push(a.name+' ('+fmt(diff)+')')}});
-    if(drifting.length){S.saveAccounts(accs);if(!silent)App.UI.toast(drifting.length+' hesap bakiyesi düzeltildi: '+drifting.join(', '),'info');return true}
+    if(drifting.length){S.saveAccounts(accs);if(!silent)App.UI.toast(drifting.length===1?'Hesap bakiyesi düzeltildi: '+drifting[0]:drifting.length+' hesap bakiyesi düzeltildi: '+drifting.slice(0,2).join(', ')+(drifting.length>2?' ve '+(drifting.length-2)+' hesap daha':''),'info');return true}
     return false
   }
   function edit(id){

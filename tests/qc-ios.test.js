@@ -112,6 +112,28 @@ srv.listen(0, async () => {
     await ctx.close();
   }
 
+  // 6) Bildirim baloncukları (telefon): gezinme çubuğunun üstünde, en çok 2 tane, aynı mesaj bir kez, en çok 3 satır.
+  //    Özet: önce "Hesaplarımdaki Para" ve "Bu Ay", onay bekleyenler ve uyarılar altında
+  for (const vp of [{ width: 390, height: 844 }, { width: 412, height: 915 }]) {
+    const { page, ctx } = await open(S(), { viewport: vp, hasTouch: true, isMobile: true });
+    await page.evaluate(() => {
+      document.getElementById('toasts').innerHTML = '';
+      App.UI.toast('Birinci bildirim', 'info'); App.UI.toast('Birinci bildirim', 'info'); App.UI.toast('İkinci bildirim', 'ok');
+      App.UI.toast('Üçüncü bildirim ' + 'çok uzun bir açıklama metni '.repeat(12), 'info');
+    });
+    await page.waitForTimeout(500);   // belirme animasyonu bitsin
+    const r = await page.evaluate(() => {
+      const box = document.getElementById('toasts'), t = [...box.children], nav = document.querySelector('.bottom-nav').getBoundingClientRect();
+      const last = t[t.length - 1], lh = parseFloat(getComputedStyle(last.querySelector('.toast-txt')).lineHeight);
+      return { n: t.length, texts: t.map(x => (/(Birinci|İkinci|Üçüncü) bildirim/.exec(x.textContent) || [''])[0]), above: t.every(x => x.getBoundingClientRect().bottom <= nav.top + 0.5), lines: Math.round(last.querySelector('.toast-txt').getBoundingClientRect().height / lh) };
+    });
+    eq(vp.width + 'px: en çok 2 bildirim, aynı mesaj bir kez, en eskisi kalkar', [r.n, r.texts], [2, ['İkinci bildirim', 'Üçüncü bildirim']]);
+    eq(vp.width + 'px: bildirimler gezinme çubuğunun üstünde; uzun mesaj en çok 3 satır', [r.above, r.lines <= 3], [true, true]);
+    const order = await page.evaluate(() => { const ids = ['heroNet', 'mInc', 'ozet-sms', 'ozet-cards', 'ozet-recsug'].map(id => document.getElementById(id)); return ids.slice(1).map((el, i) => !!(ids[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+    eq(vp.width + 'px: Özet sırası: Hesaplarımdaki Para → Bu Ay → onay bekleyenler → uyarılar → öneriler', order, [true, true, true, true]);
+    await ctx.close();
+  }
+
   eq('sayfa hatası yok', errors, []);
   await browser.close(); srv.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

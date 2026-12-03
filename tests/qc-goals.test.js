@@ -40,7 +40,10 @@ srv.listen(0, async () => {
   await page.evaluate(sd => { localStorage.clear(); localStorage.setItem('ft_setup_shown', String(Date.now())); Object.keys(sd).forEach(k => localStorage.setItem(k, JSON.stringify(sd[k]))); }, SEED);
   await page.reload(); await page.waitForTimeout(300);
   const sp = s => String(s || '').replace(/\s+/g, ' ').trim();
-  const toasts = () => page.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent));
+  // Gösterilen her bildirim kaydedilir (ekranda aynı anda en çok 2 bildirim durur, aynı mesaj üst üste yığılmaz)
+  const TLOG = () => { window.__tlog = window.__tlog || []; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('toast')) window.__tlog.push(n.textContent); }))).observe(document, { childList: true, subtree: true }); };
+  await page.addInitScript(TLOG); await page.evaluate(TLOG);
+  const toasts = () => page.evaluate(() => window.__tlog || []);
   const fc = name => page.evaluate(n => { const g = S.goals().find(x => x.name === n), f = App.Goals.forecast(g); return [f.status, f.pace, f.eta, f.need, f.text]; }, name);
 
   // 1) Tahminler
@@ -89,7 +92,7 @@ srv.listen(0, async () => {
   const edit = async (id, vals) => { await page.evaluate(i => App.Goals.edit(i), id); await page.evaluate(v => { const d = document.querySelector('.app-dialog-holder'); Object.keys(v).forEach(k => { d.querySelector('[data-pkey="' + k + '"]').value = v[k]; }); d.querySelector('[data-act="ok"]').click(); }, vals); };
   eq('düzenleme penceresinde tarih alanı (ay seçici)', await page.evaluate(() => { App.Goals.edit('g1'); const i = document.querySelector('.app-dialog-holder [data-pkey="due"]'), r = [i.type, i.value]; document.querySelector('.app-dialog-holder [data-act="cancel"]').click(); return r; }), ['month', '2028-03']);
   await edit('g3', { due: '2027-09' });
-  eq('geçmiş ay: hata, pencere açık', [(await toasts()).filter(t => /bu ay ya da sonrası/.test(t)).length >= 2, await page.evaluate(() => !!document.querySelector('.app-dialog-holder'))], [true, true]);
+  eq('geçmiş ay: hata, pencere açık', [(await toasts()).filter(t => /bu ay ya da sonrası/.test(t)).length >= 1, await page.evaluate(() => !!document.querySelector('.app-dialog-holder'))], [true, true]);
   await page.evaluate(() => { const d = document.querySelector('.app-dialog-holder'); d.querySelector('[data-pkey="due"]').value = '2027-12'; d.querySelector('[data-act="ok"]').click(); });
   eq('Bilgisayar Aralık 2027: geride, ayda 7.500', await fc('Bilgisayar'), ['behind', 5000, '2028-01', 7500, 'Geride: Aralık 2027 ayına yetişmesi için ayda ₺7.500,00 ayırın (son aylarda ayda ~₺5.000,00).']);
   await edit('g4', { name: 'Yüzme kursu' });
