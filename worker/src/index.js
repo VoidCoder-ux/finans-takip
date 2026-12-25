@@ -23,6 +23,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_LIVE = 20;
 const PUSH_HOST_RE = /(^|\.)(fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
 const MAX_DEVICES = 10;
+const HISTORY_DAYS = 7;          // kasa başına saklanan günlük (şifreli) kopya sayısı
 const SPEND_GAP_MS = 10 * 60_000;   // harcama bildirimi: aynı cihaza en çok 10 dakikada bir (aynı harcamanın SMS'i, bildirimi ve 5 dakika gecikmeli e-postası tek bildirim)
 
 export default {
@@ -229,13 +230,16 @@ async function route(request, env, url, ctx) {
         return json({ error: 'conflict', version: cur ? cur.version : 0 }, 409);
       }
       notifyHub(env, ctx, id, base + 1, request.headers.get('X-Device') || '');
+      // Günün ilk değişikliğinden önceki hâl saklanır; hata olursa eşitleme etkilenmez
+      if (row.version === base) { const h = keepHistory(env, id, row, now).catch(e => console.warn('history', e && e.message)); if (ctx) ctx.waitUntil(h); else await h; }
       return json({ version: base + 1, updatedAt: now });
     }
     if (request.method === 'DELETE') {
       const row = await loadVault(env, id, token);
       if (!row) return json({ deleted: false });
-      await ensureSchema(env);
+      await ensureSchema(env); await ensureHistory(env);
       await env.DB.batch([
+        env.DB.prepare('DELETE FROM vault_history WHERE vault_id = ?').bind(id),
         env.DB.prepare('DELETE FROM push_subs WHERE vault_id = ?').bind(id),
         env.DB.prepare('DELETE FROM receipt_usage WHERE vault_id = ?').bind(id),
         env.DB.prepare('DELETE FROM sms_keys WHERE vault_id = ?').bind(id),
@@ -246,6 +250,22 @@ async function route(request, env, url, ctx) {
       return json({ deleted: true });
     }
     throw new HttpError(405, 'method_not_allowed');
+  }
+
+  // /v1/vault/:id/history (GET: günler) ve /history/:gün (GET: o günün şifreli kopyası). Anahtar sunucuda olmadığından içerik okunamaz
+  if (parts[3] === 'history' && (parts.length === 4 || parts.length === 5)) {
+    if (request.method !== 'GET') throw new HttpError(405, 'method_not_allowed');
+    const row = await loadVault(env, id, token);
+    if (!row) throw new HttpError(404, 'no_vault');
+    await ensureHistory(env);
+    if (parts.length === 4) {
+      const rs = await env.DB.prepare('SELECT day, version, updated_at, LENGTH(data) AS size FROM vault_history WHERE vault_id = ? ORDER BY day DESC').bind(id).all();
+      return json({ items: (rs.results || []).map(r => ({ day: r.day, version: r.version, updatedAt: r.updated_at, size: r.size })) });
+    }
+    if (!DAY_RE.test(parts[4])) throw new HttpError(400, 'bad_day');
+    const h = await env.DB.prepare('SELECT version, data, updated_at FROM vault_history WHERE vault_id = ? AND day = ?').bind(id, parts[4]).first();
+    if (!h) throw new HttpError(404, 'no_history');
+    return json({ day: parts[4], version: h.version, updatedAt: h.updated_at, data: h.data });
   }
 
   // /v1/vault/:id/receipt: fişten okunan yazıyı yapay zekâyla çözümle (isteğe bağlı; DEEPSEEK_API_KEY gerekir)
@@ -314,6 +334,23 @@ async function route(request, env, url, ctx) {
     throw new HttpError(405, 'method_not_allowed');
   }
   throw new HttpError(404, 'not_found');
+}
+
+// ---- Günlük kopyalar ----
+// Tablo ilk kullanımda kendiliğinden oluşur (güncellemeden sonra "db:init" gerekmez)
+let _history = null;
+function ensureHistory(env) {
+  if (!_history) _history = env.DB.prepare('CREATE TABLE IF NOT EXISTS vault_history (vault_id TEXT NOT NULL, day TEXT NOT NULL, version INTEGER NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (vault_id, day))')
+    .run().catch(e => { _history = null; throw e; });
+  return _history;
+}
+// Günde bir kez: o günün ilk yazmasından önceki sürüm. En yeni HISTORY_DAYS gün kalır
+async function keepHistory(env, id, row, now) {
+  await ensureHistory(env);
+  const day = istanbulDay(now);
+  if (await env.DB.prepare('SELECT 1 AS x FROM vault_history WHERE vault_id = ? AND day = ?').bind(id, day).first()) return;
+  await env.DB.prepare('INSERT OR IGNORE INTO vault_history (vault_id, day, version, data, updated_at) VALUES (?, ?, ?, ?, ?)').bind(id, day, row.version, row.data, row.updated_at).run();
+  await env.DB.prepare('DELETE FROM vault_history WHERE vault_id = ? AND day NOT IN (SELECT day FROM vault_history WHERE vault_id = ? ORDER BY day DESC LIMIT ?)').bind(id, id, HISTORY_DAYS).run();
 }
 
 // ---- Web Push (içeriksiz; RFC 8030 + VAPID RFC 8292) ----

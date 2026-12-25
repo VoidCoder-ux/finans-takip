@@ -1,4 +1,5 @@
-const CACHE = 'finanstakip-v94';
+const CACHE = 'finanstakip-v95';
+const HTML_WAIT = 2500;   // ms: zayıf internette bu süre dolunca telefondaki kopya açılır; yenisi arkada iner, sonraki açılışa hazır olur
 const ASSETS = [
   './',
   './index.html',
@@ -36,19 +37,22 @@ self.addEventListener('fetch', function(e) {
   if (url.origin !== self.location.origin || url.pathname.indexOf('/v1/') !== -1) return;
   var isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') !== -1;
   if (isHTML) {
-    e.respondWith(
-      fetch(req).then(function(resp) {
-        // Çevrimdışı kopya yalnız uygulama sayfasından alınır: kapsamdaki başka bir adresin (manifest.json, bir görsel) yanıtı onun yerine yazılmasın
-        var scope = new URL(self.registration.scope).pathname, isApp = url.pathname === scope || url.pathname === scope + 'index.html';
-        if (resp && resp.ok && isApp && (resp.headers.get('content-type') || '').indexOf('text/html') !== -1) {
-          var copy = resp.clone();
-          caches.open(CACHE).then(function(c) { c.put('./index.html', copy); });
-        }
-        return resp;
-      }).catch(function() {
-        return caches.match('./index.html').then(function(cached) { return cached || caches.match('./'); });
-      })
-    );
+    var scope = new URL(self.registration.scope).pathname, isApp = url.pathname === scope || url.pathname === scope + 'index.html';
+    var local = function() { return caches.match('./index.html').then(function(cached) { return cached || caches.match('./'); }); };
+    var net = fetch(req).then(function(resp) {
+      // Çevrimdışı kopya yalnız uygulama sayfasından alınır: kapsamdaki başka bir adresin (manifest.json, bir görsel) yanıtı onun yerine yazılmasın
+      if (resp && resp.ok && isApp && (resp.headers.get('content-type') || '').indexOf('text/html') !== -1) {
+        var copy = resp.clone();
+        return caches.open(CACHE).then(function(c) { return c.put('./index.html', copy); }).catch(function() {}).then(function() { return resp; });
+      }
+      return resp;
+    });
+    // Uygulama sayfası dışındaki adreste beklenir (kopyası yok); uygulama sayfasında internet HTML_WAIT içinde yanıt vermezse kopya açılır
+    var late = !isApp ? net : Promise.race([net, new Promise(function(res) { setTimeout(res, HTML_WAIT); })]).then(function(resp) {
+      return resp || local().then(function(cached) { return cached || net; });
+    });
+    e.waitUntil(net.catch(function() {}));
+    e.respondWith(late.catch(local));
     return;
   }
   e.respondWith(

@@ -163,9 +163,11 @@ srv.listen(0, async () => {
     eq('Yazdır → yazdırma ekranı, rapor işlemlerle', await page.evaluate(() => [window.__log.print, !!document.querySelector('#printHolder .pr-txns')]), [1, true]);
     await page.evaluate(() => App.Report.open('2027-03')); await waitReady(page);
     await page.evaluate(() => document.getElementById('rapGo').click()); await page.waitForFunction(() => window.__log.saved.length > 0, null, { timeout: 10000 });
+    // Bildirim ~3 sn durur: dosyanın baytları okunmadan önce bakılır (yoğun makinede okuma daha uzun sürebiliyor)
+    const after = await page.evaluate(() => [!!document.getElementById('rapHolder'), window.__log.shared.length, window.__log.downloads.length, [...document.querySelectorAll('.toast')].some(t => /Rapor kaydedildi: Aile-Kasasi-Rapor-2027-03\.pdf/.test(t.textContent))]);
     const sv = await fileBytes(page, 'window.__log.saved[0]');
     eq('PDF\'i Kaydet → "Farklı kaydet" penceresi (önerilen ad, PDF türü); dosya yazılır, pencere kapanır, paylaşım/indirme yok', [await page.evaluate(() => { const o = window.__log.picker[0]; return [o.suggestedName, Object.keys(o.types[0].accept)[0], o.types[0].accept['application/pdf'][0]]; }), head(sv.bytes), tail(sv.bytes),
-      await page.evaluate(() => [!!document.getElementById('rapHolder'), window.__log.shared.length, window.__log.downloads.length, [...document.querySelectorAll('.toast')].some(t => /Rapor kaydedildi: Aile-Kasasi-Rapor-2027-03\.pdf/.test(t.textContent))])],
+      after],
       [['Aile-Kasasi-Rapor-2027-03.pdf', 'application/pdf', '.pdf'], '%PDF-', '%%EOF', [false, 0, 0, true]]);
     const info = await readPdf(ctx, sv.bytes);
     eq('PDF ayrı bir okuyucuyla açılır: en az 2 sayfa, A4', [info[0] >= 2, info[1], info[2]], [true, 595, 842]);
@@ -198,8 +200,8 @@ srv.listen(0, async () => {
     const { page, ctx } = await open({ mode: 'browser', share: false, picker: 'none' });
     await page.evaluate(() => App.Report.open('2027-03')); await waitReady(page);
     await page.evaluate(() => document.getElementById('rapGo').click()); await page.waitForFunction(() => window.__log.downloads.length > 0, null, { timeout: 10000 });
-    const d = await fileBytes(page, 'window.__log.downloads[0].blob');
-    eq('"Farklı kaydet" yoksa PDF indirilir ve söylenir', [await page.evaluate(() => [window.__log.downloads[0].name, [...document.querySelectorAll('.toast')].some(t => /indirildi/.test(t.textContent))]), head(d.bytes), tail(d.bytes)], [['Aile-Kasasi-Rapor-2027-03.pdf', true], '%PDF-', '%%EOF']);
+    const said = await page.evaluate(() => [window.__log.downloads[0].name, [...document.querySelectorAll('.toast')].some(t => /indirildi/.test(t.textContent))]), d = await fileBytes(page, 'window.__log.downloads[0].blob');
+    eq('"Farklı kaydet" yoksa PDF indirilir ve söylenir', [said, head(d.bytes), tail(d.bytes)], [['Aile-Kasasi-Rapor-2027-03.pdf', true], '%PDF-', '%%EOF']);
     await ctx.close();
   }
   // 4) Bilgisayara kurulan uygulama (pencerede açılır, dokunmatik değil): paylaş ekranı değil, Kaydet ve Yazdır

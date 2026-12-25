@@ -243,15 +243,18 @@ srv.listen(0, async () => {
     eq('içerik bozuksa eski yol (sunucuya türü sorulur)', (await run(null, '2026-10-30', rec, { kind: 'spend', at: at - 60000 }, 'bozuk'))[0][0], '🏦 Yeni banka hareketi');
     // Çevrimdışı kopya: yalnız uygulama sayfasının (HTML) yanıtı "index.html" diye saklanır; manifest.json gibi başka bir adrese
     // gidilmesi onu ezmez
-    const nav = (p, type) => new Promise(res => {
+    const nav = (p, type, slow) => new Promise(res => {
       const h = {}, puts = [], scope = 'https://kasa.example/app/';
       const self = { addEventListener: (n, f) => { h[n] = f; }, registration: { scope }, location: { origin: 'https://kasa.example' }, clients: {} };
-      const caches = { open: () => Promise.resolve({ put: (k) => { puts.push(k); return Promise.resolve(); } }), match: () => Promise.resolve(null) };
-      const fetch = () => Promise.resolve({ ok: true, status: 200, headers: { get: () => type }, clone() { return this; } });
-      vm.runInNewContext(code, { self, indexedDB: {}, caches, fetch, URL, Promise, Date, setTimeout, console, JSON });
-      h.fetch({ request: { method: 'GET', url: 'https://kasa.example/app/' + p, mode: 'navigate', headers: { get: () => 'text/html' } }, respondWith: pr => pr.then(() => setTimeout(() => res(puts), 20)) });
+      const caches = { open: () => Promise.resolve({ put: (k) => { puts.push(k); return Promise.resolve(); } }), match: () => Promise.resolve(slow ? 'KOPYA' : null) };
+      const fresh = { ok: true, status: 200, headers: { get: () => type }, clone() { return this; } }, bg = [];
+      const fetch = () => slow === 'yok' ? Promise.reject(new Error('offline')) : new Promise(r => setTimeout(() => r(fresh), slow ? 300 : 0));
+      vm.runInNewContext(code, { self, indexedDB: {}, caches, fetch, URL, Promise, Date, setTimeout: (f, ms) => setTimeout(f, ms / 25), console, JSON });
+      h.fetch({ waitUntil: x => bg.push(x), request: { method: 'GET', url: 'https://kasa.example/app/' + p, mode: 'navigate', headers: { get: () => 'text/html' } }, respondWith: pr => pr.then(r => slow ? Promise.all(bg).then(() => res([r === fresh ? 'YENİ' : r, puts])) : setTimeout(() => res(puts), 20)) });
     });
     eq('uygulama sayfası çevrimdışı kopya olarak saklanır', [await nav('index.html', 'text/html; charset=utf-8'), await nav('', 'text/html')], [['./index.html'], ['./index.html']]);
+    eq('zayıf internet: süre dolunca telefondaki kopya açılır, yenisi arkada iner ve saklanır', await nav('index.html', 'text/html', 'geç'), ['KOPYA', ['./index.html']]);
+    eq('çevrimdışı: telefondaki kopya', await nav('index.html', 'text/html', 'yok'), ['KOPYA', []]);
     eq('manifest.json ya da başka adres uygulama sayfasının yerine yazılmaz', [await nav('manifest.json', 'application/json'), await nav('icons/x.png', 'image/png')], [[], []]);
   }
 
