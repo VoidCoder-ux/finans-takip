@@ -10,6 +10,16 @@ CREATE TABLE IF NOT EXISTS vaults (
   updated_at  INTEGER NOT NULL
 );
 
+-- Son 7 günün kopyası: her gün, o günün ilk değişikliğinden önceki hâl (aynı şifreli paket; sunucu okuyamaz)
+CREATE TABLE IF NOT EXISTS vault_history (
+  vault_id    TEXT NOT NULL,
+  day         TEXT NOT NULL,             -- YYYY-MM-DD (İstanbul)
+  version     INTEGER NOT NULL,
+  data        TEXT NOT NULL,
+  updated_at  INTEGER NOT NULL,          -- o sürümün yazıldığı an
+  PRIMARY KEY (vault_id, day)
+);
+
 CREATE TABLE IF NOT EXISTS push_subs (
   vault_id    TEXT NOT NULL,
   device_id   TEXT NOT NULL,

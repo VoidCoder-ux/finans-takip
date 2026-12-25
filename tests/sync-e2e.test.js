@@ -149,6 +149,24 @@ const TOMORROW = iso(new Date(Date.now() + 864e5));
     eq('service worker shows local reminder text on push', shown.some(s => /Kira/.test(s) && /yarın/.test(s)), true);
   } else { fail++; console.log('✗ service worker registration not found'); }
 
+  // Geçmiş sürümler: sunucu günün ilk değişikliğinden önceki şifreli hâli saklar (burada: A'nın ilk kaydı). Dönünce sonradan eklenenler iki
+  // telefondan da silinir; dönmeden önceki hâl bu cihazda durur ve geri alınabilir
+  const okBtn = p => p.evaluate(() => [...document.querySelectorAll('.modal-bd.show')].pop().querySelector('[data-act="ok"]').click());
+  await sync(A.page); await sync(B.page); await sync(A.page);
+  const allIds = await ids(A.page), allBal = await bal(A.page);
+  const list = await A.page.evaluate(() => App.Sync.history().then(() => [...document.querySelectorAll('#histList .sms-q-item')].map(e => e.textContent)));
+  eq('history: one day, state before the first change', [list.length, /sabahı/.test(list[0])], [1, true]);
+  await A.page.evaluate(() => document.querySelector('#histList .sms-q-item button').click());
+  await A.page.waitForFunction(() => [...document.querySelectorAll('.modal-bd.show')].some(m => /Kopyada: 1 işlem, 1 hesap/.test(m.textContent)), null, { timeout: 5000 }).catch(() => {});
+  eq('history: summary before restoring', await A.page.evaluate(() => { const t = [...document.querySelectorAll('.modal-bd.show')].pop().textContent; return [/Kopyada: 1 işlem, 1 hesap/.test(t), /silinir/.test(t), /Bütün telefonlara yansır/.test(t)]; }), [true, true, true]);
+  await okBtn(A.page); await A.page.waitForFunction(() => S.txns().length === 1, null, { timeout: 8000 }).catch(() => {}); await A.page.waitForTimeout(1200);
+  eq('restore: only the old record on this device, balance recomputed', [await ids(A.page), await bal(A.page)], [['t1700000000000_aaa1'], [['Ortak Hesap', 900]]]);
+  await sync(B.page);
+  eq('restore reaches the other device', [await ids(B.page), await bal(B.page)], [['t1700000000000_aaa1'], [['Ortak Hesap', 900]]]);
+  await A.page.evaluate(() => App.Sync.historyOpen('pre')); await okBtn(A.page);
+  await A.page.waitForFunction(n => S.txns().length === n, allIds.length, { timeout: 8000 }).catch(() => {}); await A.page.waitForTimeout(1200); await sync(B.page);
+  eq('undo: everything is back on both devices', [await ids(A.page), await bal(A.page), await ids(B.page)], [allIds, allBal, allIds]);
+
   // Temizlik: kasa sunucudan silinir, tüm cihazlarda eşitleme durur
   eq('vault deleted from server', await A.page.evaluate(() => { const c = App.Sync.cfg(); return App.Sync.api(c, 'DELETE', '').then(r => r.body.deleted); }), true);
   eq('other device reports missing vault', await B.page.evaluate(() => App.Sync.syncNow({ quiet: true })), false);

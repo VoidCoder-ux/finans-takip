@@ -27,7 +27,18 @@
 <meta name="apple-mobile-web-app-title" content="Aile Kasası"/>
 <meta name="application-name" content="Aile Kasası"/>
 <meta name="mobile-web-app-capable" content="yes"/>
-<script>try{var _fs=localStorage.getItem('ft_fs');if(_fs==='l'||_fs==='xl')document.documentElement.setAttribute('data-fs',_fs)}catch(e){}
+<script>
+// Beklenmeyen hatalar yalnız bu cihazda tutulur (Ayarlar › Son Hatalar): son 20, aynı hata bir satır. Hiçbir yere gönderilmez; uzun numaralar silinir
+window.__ferr=function(kind,msg,src){try{
+  msg=String(msg||'').replace(/\d(?:[ .-]?\d){5,}/g,'#').slice(0,300);if(!msg||/ResizeObserver loop|^Script error\.?$/.test(msg))return;
+  var K='ft_errlog',a=JSON.parse(localStorage.getItem(K)||'[]');if(!Array.isArray(a))a=[];var x=a.filter(function(y){return y&&y.k===kind&&y.m===msg})[0],now=Date.now();
+  if(x){x.n=(x.n||1)+1;x.t=now;a=[x].concat(a.filter(function(y){return y!==x}))}
+  else{var p=document.querySelector('.page.active'),v=document.getElementById('appVersion');a.unshift({t:now,k:kind,m:msg,s:String(src||'').replace(/https?:\/\/[^\s)]*\//g,'').replace(/\d(?:[ .-]?\d){9,}/g,'#').slice(0,400),p:p?p.id.replace('page-',''):'',v:v?v.textContent.replace(/[^\d.]/g,''):'',n:1})}
+  localStorage.setItem(K,JSON.stringify(a.slice(0,20)))}catch(e){}};
+window.addEventListener('error',function(e){var t=e.target;if(t&&t!==window&&t.tagName){if(t.tagName==='SCRIPT')__ferr('yükleme','Dosya yüklenemedi: '+String(t.src||'').split('/').pop());return}
+  __ferr('hata',e.message,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0)+(e.error&&e.error.stack?'\n'+String(e.error.stack).split('\n').slice(0,4).join('\n'):''))},true);
+window.addEventListener('unhandledrejection',function(e){var r=e.reason;__ferr('işlem',r&&r.message?r.message:String(r),r&&r.stack?String(r.stack).split('\n').slice(0,4).join('\n'):'')});
+try{var _fs=localStorage.getItem('ft_fs');if(_fs==='l'||_fs==='xl')document.documentElement.setAttribute('data-fs',_fs)}catch(e){}
 // Tema ilk çizimden önce: açık ya da "Sistemle aynı" kullanan biri açılışta bir an koyu ekran görmesin (asıl ayar App.UI.setTheme'de)
 try{var _th=(JSON.parse(localStorage.getItem('pf_s')||'null')||{}).theme;if(_th==='light'||(_th==='auto'&&window.matchMedia&&!matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','light')}catch(e){}
 // iPhone Safari basılma stilini (:active) ancak sayfada bir dokunma dinleyicisi varken uygular
@@ -223,6 +234,8 @@ button.hero-tile{cursor:pointer}button.hero-tile:hover{background:rgba(0,0,0,.28
 .cc-ov{padding:12px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg3);margin-bottom:10px}.cc-ov-top{display:flex;justify-content:space-between;gap:10px;cursor:pointer}
 .cc-alert{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.08)}.cc-alert.red{border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.1)}
 .cc-alert-txt{min-width:0;font-size:.93rem;line-height:1.4}.cc-alert.info{border-color:rgba(20,184,166,.5);background:rgba(20,184,166,.08)}
+/* Uzun metin + üç düğme: düğmeler yana sıkışmaz, metnin altında yan yana durur */
+.cc-alert.stack{flex-direction:column;align-items:stretch}.cc-alert.stack .cc-alert-acts{flex-direction:row;flex-wrap:wrap}.cc-alert.stack .cc-alert-acts .btn{flex:1 1 auto}
 .ccb-card{margin-bottom:14px;display:flex;flex-direction:column;gap:10px}.ccb-head{display:flex;justify-content:space-between;align-items:center}
 .ccb{display:flex;flex-direction:column;gap:5px;text-align:left;width:100%;padding:10px 12px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);color:var(--txt);font:inherit;cursor:pointer}
 .ccb-top{display:flex;justify-content:space-between;gap:4px 10px;align-items:baseline;flex-wrap:wrap}.ccb-top b{min-width:0;overflow-wrap:break-word}.ccb-debt{font-weight:800;color:var(--red);white-space:nowrap}.ccb-debt .pos{color:var(--green)}
@@ -1140,7 +1153,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
   <div class="ph"><div><div class="ph-title">İstatistikler</div><div class="ph-sub">Finansal analiz ve grafikler</div></div></div>
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap">
     <span style="font-size:.9rem;color:var(--txt2);font-weight:600">Dönem:</span>
-    <input type="month" id="statMonth" onchange="App.Charts.refresh()" style="background:var(--bg2);border:1px solid var(--border2);border-radius:99px;padding:7px 14px;font-size:.9rem;color:var(--txt)"/>
+    <input type="month" id="statMonth" aria-label="Ay" onchange="App.Charts.refresh()" style="background:var(--bg2);border:1px solid var(--border2);border-radius:99px;padding:7px 14px;font-size:.9rem;color:var(--txt)"/>
     <label class="compare-toggle"><input type="checkbox" id="cmpYoY" onchange="App.Charts.refresh()"/> <span>📆 Geçen yıl ile kıyasla</span></label>
     <div class="stats-actions"><button class="stats-action-btn" onclick="App.Charts.report()">📄 Seçili Ay PDF Raporu</button><button class="stats-action-btn" onclick="App.YearCost.open()">📌 Bir Kalemin Yıllık Maliyeti</button></div>
   </div>
@@ -1229,6 +1242,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
     <div class="card set-card" id="setSyncCard"></div>
     <div class="card set-card" id="setSmsCard"></div>
     <div class="card set-card" id="setMarketCard"></div>
+    <div class="card set-card" id="setErrCard"></div>
   </div>
   <div class="card">
     <div class="sh-title" style="margin-bottom:6px">🏷️ Kategoriler</div>
@@ -1253,7 +1267,7 @@ button,.btn,[role=button],.bnav-item{-webkit-user-select:none;user-select:none;-
     <div class="set-sub" style="margin-bottom:12px">Bu cihazdaki tüm işlemler, hesaplar ve ayarlar silinir. Önce yedek almanız önerilir.</div>
     <button class="btn btn-sm btn-ghost" style="border-color:var(--red);color:var(--red)" onclick="App.Settings.wipe()">Tüm Verileri Sil</button>
   </div>
-  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.12.1.1</div>
+  <div class="set-sub" id="appVersion" style="text-align:center;margin:4px 0 8px">Uygulama sürümü: 2026.12.25.1</div>
 </section>
 
 </main>
@@ -1486,8 +1500,8 @@ var S=(function(){
       var bn=arr(u.bankNames).map(function(x){return String(x||'').replace(/\s+/g,' ').trim().slice(0,60)}).filter(function(x){return x.split(' ').length>=2}).slice(0,4);if(bn.length)o.bankNames=bn;return o} ,invalid);
     if(!_s.users.length)_s.users=[{id:'u_self',name:'Ben',emoji:'🙋',color:'#14b8a6'},{id:'u_partner',name:'Eş',emoji:'💑',color:'#ec4899'}];
     if(!_s.activeUser||!_s.users.find(function(u){return u.id===_s.activeUser}))_s.activeUser=_s.users[0].id;
-    _a=normalizeList(_a,'pf_a',function(a){var type=AM[a.type]?a.type:'cash';var owner=a.owner==='personal'?'personal':'shared';var existingOpBal=typeof a.openingBalance==='number'?roundMoney(a.openingBalance):null;if(existingOpBal===null)legacyOpening=true;var o={id:cleanStoredId(a.id,'a'),name:String(a.name||'Hesap').slice(0,120),type:type,owner:owner,userId:owner==='personal'?cleanStoredRef(a.userId||_s.activeUser):null,statementDay:a.statementDay>=1&&a.statementDay<=31?parseInt(a.statementDay):null,balance:Math.max(-MAX_MONEY,Math.min(MAX_MONEY,roundMoney(toNum(a.balance,0)))),openingBalance:existingOpBal,ts:toNum(a.ts,Date.now())},l4=cleanLast4(a.last4);if(l4)o.last4=l4;var lim=roundMoney(toNum(a.limit,0));if(type==='card'&&lim>0&&lim<=MAX_MONEY)o.limit=lim;if(type==='card'&&a.payFrom)o.payFrom=cleanStoredRef(a.payFrom);if(type==='card'&&a.limitWith&&a.limitWith!==a.id)o.limitWith=cleanStoredRef(a.limitWith);var dof=parseInt(a.dueOffset);if(type==='card'&&dof>=1&&dof<=40)o.dueOffset=dof;if(type==='card'&&a.cutAnchor&&validDate(a.cutAnchor))o.cutAnchor=a.cutAnchor;if(validDate(a.balAt))o.balAt=a.balAt;if(validDate(a.recAt))o.recAt=a.recAt;var bts=toNum(a.balTs,0);if(bts>1e12)o.balTs=bts;if(Array.isArray(a.adj)){var aj=a.adj.filter(function(x){return x&&validDate(x.date)&&isFinite(+x.delta)&&+x.delta!==0}).slice(-30).map(function(x){return{date:x.date,delta:roundMoney(+x.delta),why:x.why==='rec'?'rec':'edit'}});if(aj.length)o.adj=aj}return o},invalid);
-    _t=normalizeList(_t,'pf_t',function(t){var type=t.type==='expense'?'expense':'income',date=cleanDate(t.date),inst=t.installment?obj(t.installment):null,amt=Math.min(MAX_MONEY,Math.max(0,roundMoney(toNum(t.amount,0))));var balApplied=typeof t.balanceApplied==='boolean'?t.balanceApplied:true;if(inst){var created=dateFromTs(t.ts);inst.planId=cleanStoredId(inst.planId,'p');inst.index=Math.max(1,parseInt(inst.index)||1);inst.total=Math.max(inst.index,parseInt(inst.total)||inst.index);inst.totalAmount=Math.min(MAX_MONEY,Math.max(0,roundMoney(toNum(inst.totalAmount,amt))));inst.name=String(inst.name||t.category||'Taksit').slice(0,120);inst.startDate=cleanDate(inst.startDate,date);if(typeof inst.balanceApplied!=='boolean')inst.balanceApplied=date<=created;balApplied=inst.balanceApplied}var o={id:cleanStoredId(t.id,'t'),type:type,amount:amt,category:String(t.category||'Diğer').slice(0,80),date:date,note:String(t.note||'').slice(0,500),accountId:cleanStoredRef(t.accountId),userId:ownerRef(t),recurringId:cleanStoredRef(t.recurringId),transferId:cleanStoredRef(t.transferId),ts:toNum(t.ts,Date.now()),balanceApplied:balApplied,installment:inst};if(t.src==='sms'||t.src==='import')o.src=t.src;if(o.type==='income'&&o.category==='Diğer'&&o.src==='sms'&&/^İade(:|$)/.test(o.note))o.category='İade';if(t.src==='sms'&&(t.via==='email'||t.via==='push'))o.via=t.via;if(t.preOpen===true)o.preOpen=true;if(t.xfer===true)o.xfer=true;if(t.xext===true)o.xext=true;if(t.oneoff===true&&o.type==='expense')o.oneoff=true;if(typeof t.sh==='string'&&/^[a-z0-9]{1,8}$/.test(t.sh))o.sh=t.sh;if(o.src==='sms'){var ag=cleanStoredRef(t.accGuess);if(ag)o.accGuess=ag;if(typeof t.raw==='string'&&t.raw.trim())o.raw=t.raw.slice(0,600);if(typeof t.cat0==='string'&&t.cat0)o.cat0=t.cat0.slice(0,80)}if(cleanStoredRef(t.lp))o.lp=cleanStoredRef(t.lp);if(cleanStoredRef(t.sg))o.sg=cleanStoredRef(t.sg);if(cleanStoredRef(t.loanId))o.loanId=cleanStoredRef(t.loanId);if(cleanStoredRef(t.lpre))o.lpre=cleanStoredRef(t.lpre);var lk=parseInt(t.lk,10);if(o.loanId&&lk>=1&&lk<=600)o.lk=lk;if(t.bk==='loanIn'||t.bk==='invest')o.bk=t.bk;if(typeof t.sp==='string'&&/^[a-z0-9]{1,8}$/.test(t.sp))o.sp=t.sp;if(o.type==='income'&&o.category==='İade'&&typeof t.refCat==='string'&&t.refCat.trim()&&t.refCat.trim()!=='İade')o.refCat=t.refCat.trim().slice(0,80);if(t.tags){var tg=cleanTags(t.tags);if(tg.length)o.tags=tg}return o},invalid);
+    _a=normalizeList(_a,'pf_a',function(a){var type=AM[a.type]?a.type:'cash';var owner=a.owner==='personal'?'personal':'shared';var existingOpBal=typeof a.openingBalance==='number'?roundMoney(a.openingBalance):null;if(existingOpBal===null)legacyOpening=true;var o={id:cleanStoredId(a.id,'a'),name:String(a.name||'Hesap').slice(0,120),type:type,owner:owner,userId:owner==='personal'?cleanStoredRef(a.userId||_s.activeUser):null,statementDay:a.statementDay>=1&&a.statementDay<=31?parseInt(a.statementDay):null,balance:Math.max(-MAX_MONEY,Math.min(MAX_MONEY,roundMoney(toNum(a.balance,0)))),openingBalance:existingOpBal,ts:toNum(a.ts,Date.now())},l4=cleanLast4(a.last4);if(l4)o.last4=l4;var lim=roundMoney(toNum(a.limit,0));if(type==='card'&&lim>0&&lim<=MAX_MONEY)o.limit=lim;if(type==='card'&&a.payFrom)o.payFrom=cleanStoredRef(a.payFrom);if(type==='card'&&a.limitWith&&a.limitWith!==a.id)o.limitWith=cleanStoredRef(a.limitWith);var dof=parseInt(a.dueOffset);if(type==='card'&&dof>=1&&dof<=40)o.dueOffset=dof;if(type==='card'&&a.cutAnchor&&validDate(a.cutAnchor))o.cutAnchor=a.cutAnchor;if(validDate(a.balAt))o.balAt=a.balAt;if(validDate(a.recAt))o.recAt=a.recAt;var bts=toNum(a.balTs,0);if(bts>1e12)o.balTs=bts;if(Array.isArray(a.adj)){var aj=a.adj.filter(function(x){return x&&validDate(x.date)&&isFinite(+x.delta)&&+x.delta!==0}).slice(-30).map(function(x){return{date:x.date,delta:roundMoney(+x.delta),why:x.why==='rec'?'rec':'edit'}});if(aj.length)o.adj=aj}if(type==='card'&&Array.isArray(a.bl)){var bl=a.bl.filter(function(x){return Array.isArray(x)&&x[0]>1e12&&isFinite(+x[1])}).map(function(x){return[+x[0],roundMoney(+x[1])]}).slice(-12);if(bl.length)o.bl=bl}return o},invalid);
+    _t=normalizeList(_t,'pf_t',function(t){var type=t.type==='expense'?'expense':'income',date=cleanDate(t.date),inst=t.installment?obj(t.installment):null,amt=Math.min(MAX_MONEY,Math.max(0,roundMoney(toNum(t.amount,0))));var balApplied=typeof t.balanceApplied==='boolean'?t.balanceApplied:true;if(inst){var created=dateFromTs(t.ts);inst.planId=cleanStoredId(inst.planId,'p');inst.index=Math.max(1,parseInt(inst.index)||1);inst.total=Math.max(inst.index,parseInt(inst.total)||inst.index);inst.totalAmount=Math.min(MAX_MONEY,Math.max(0,roundMoney(toNum(inst.totalAmount,amt))));inst.name=String(inst.name||t.category||'Taksit').slice(0,120);inst.startDate=cleanDate(inst.startDate,date);if(typeof inst.balanceApplied!=='boolean')inst.balanceApplied=date<=created;balApplied=inst.balanceApplied}var o={id:cleanStoredId(t.id,'t'),type:type,amount:amt,category:String(t.category||'Diğer').slice(0,80),date:date,note:String(t.note||'').slice(0,500),accountId:cleanStoredRef(t.accountId),userId:ownerRef(t),recurringId:cleanStoredRef(t.recurringId),transferId:cleanStoredRef(t.transferId),ts:toNum(t.ts,Date.now()),balanceApplied:balApplied,installment:inst};if(t.src==='sms'||t.src==='import')o.src=t.src;if(o.type==='income'&&o.category==='Diğer'&&o.src==='sms'&&/^İade(:|$)/.test(o.note))o.category='İade';if(t.src==='sms'&&(t.via==='email'||t.via==='push'))o.via=t.via;if(t.preOpen===true)o.preOpen=true;if(t.xfer===true)o.xfer=true;if(t.xext===true)o.xext=true;if(t.oneoff===true&&o.type==='expense')o.oneoff=true;if(typeof t.sh==='string'&&/^[a-z0-9]{1,8}$/.test(t.sh))o.sh=t.sh;if(o.src==='sms'){var ag=cleanStoredRef(t.accGuess);if(ag)o.accGuess=ag;if(typeof t.raw==='string'&&t.raw.trim())o.raw=t.raw.slice(0,600);if(typeof t.cat0==='string'&&t.cat0)o.cat0=t.cat0.slice(0,80);var mts=toNum(t.mt,0);if(mts>1e12)o.mt=mts}if(cleanStoredRef(t.lp))o.lp=cleanStoredRef(t.lp);if(cleanStoredRef(t.sg))o.sg=cleanStoredRef(t.sg);if(cleanStoredRef(t.loanId))o.loanId=cleanStoredRef(t.loanId);if(cleanStoredRef(t.lpre))o.lpre=cleanStoredRef(t.lpre);var lk=parseInt(t.lk,10);if(o.loanId&&lk>=1&&lk<=600)o.lk=lk;if(t.bk==='loanIn'||t.bk==='invest')o.bk=t.bk;if(typeof t.sp==='string'&&/^[a-z0-9]{1,8}$/.test(t.sp))o.sp=t.sp;if(o.type==='income'&&o.category==='İade'&&typeof t.refCat==='string'&&t.refCat.trim()&&t.refCat.trim()!=='İade')o.refCat=t.refCat.trim().slice(0,80);if(t.tags){var tg=cleanTags(t.tags);if(tg.length)o.tags=tg}return o},invalid);
     _g=normalizeList(_g,'pf_g',function(g){return{id:cleanStoredId(g.id,'g'),name:String(g.name||'Hedef').slice(0,120),target:Math.min(MAX_MONEY,Math.max(0,roundMoney(toNum(g.target,0)))),emoji:firstEmoji(g.emoji,'🎯'),accountId:cleanStoredRef(g.accountId),sourceAccountId:cleanStoredRef(g.sourceAccountId),txnMode:(g.txnMode==='expense'||g.txnMode==='transfer')?g.txnMode:'none',contributions:normalizeList(g.contributions,'goal.contributions',function(c){return{id:cleanStoredId(c.id,'c'),amount:Math.min(MAX_MONEY,Math.max(0,roundMoney(toNum(c.amount,0)))),date:cleanDate(c.date),note:String(c.note||'').slice(0,300),accountId:cleanStoredRef(c.accountId),txnId:cleanStoredRef(c.txnId),transferId:cleanStoredRef(c.transferId)}},invalid),done:g.done||null,emergency:!!g.emergency,monthsCovered:toNum(g.monthsCovered,0),baseAvg:toNum(g.baseAvg,0),ts:toNum(g.ts,Date.now()),due:validMonth(g.due)?g.due:undefined,userId:cleanStoredRef(g.userId)||undefined}},invalid);
     // Eski "birikim hesabından gider olarak düş" modu kaldırıldı: para bankada durduğu için katkı gider değildi. Hedef "sadece hedefe
     // yaz" olur; o modla yazılmış katkı kayıtları hesap içi ayrım (aktarım) sayılır, gelir-gider toplamına girmez. Bakiye değişmez
@@ -1975,7 +1989,9 @@ App.UI=(function(){
       if(!el.hasAttribute('role'))el.setAttribute('role','button');
     });
     root.querySelectorAll('label').forEach(function(label){
-      if(label.getAttribute('for'))return;
+      // Kendi alanını içinde taşıyan etiket (onay kutusu + yazı) zaten bağlıdır; "for" yazılırsa üst kutudaki ilk alana bağlanıp yazıya
+      // dokununca yanlış alan açılıyordu (Bütçe Devri, Abonelik, Vadesinde otomatik kaydet, Çocuk, Geçen yıl ile kıyasla)
+      if(label.getAttribute('for')||label.querySelector('input,select,textarea'))return;
       var ctl=label.parentElement&&label.parentElement.querySelector('input,select,textarea');
       if(ctl){if(!ctl.id)ctl.id='field_'+gid('f');label.setAttribute('for',ctl.id)}
     });
@@ -2263,7 +2279,8 @@ App.Accounts=(function(){
   function negText(a){return a.type==='cash'?'Nakit eksi olamaz: başlangıç bakiyesi eksik girilmiş ya da bir gelir veya para çekme kaydı eksik olabilir. Cüzdandaki parayı sayıp doğru tutarı girin.':'Ek hesap (KMH) kullanıyorsanız normaldir. Değilse başlangıç bakiyesi eksik ya da bir gelir girilmemiş olabilir; bankadaki bakiyeyi girin.'}
   function renderNeg(){var el=document.getElementById('ozet-neg');if(!el)return;
     el.innerHTML=negAccounts().map(function(a){return'<div class="card cc-alert"><div class="cc-alert-txt"><b>⚠️ '+esc(accLabel(a))+' eksiye düştü: <span style="white-space:nowrap">'+fmt(a.balance)+'</span></b><div>'+negText(a)+'</div></div><div class="cc-alert-acts"><button class="btn btn-sm btn-primary" onclick="App.Accounts.edit(\''+a.id+'\')">Bakiyeyi Düzelt</button><button class="btn btn-sm btn-ghost" onclick="App.Accounts.negOk(\''+a.id+'\')">'+(a.type==='cash'?'Uyarma':'KMH kullanıyorum')+'</button></div></div>'}).join('')}
-  return{add,edit,remove,adjustBalance,shiftOpening,reconcileAccountBalances,reconcile,flowOf,causes,getName,get,ownerOf,userFor,sharedAccount,renderAll,renderSummary,onTypeChange,onOwnerChange,negAccounts,negOk,negText,renderNeg}
+  function fixBalance(id,b){var a=get(id);if(!a)return;_mark(id,roundMoney(b-(a.balance||0)),b);renderSummary()}
+  return{add,edit,remove,adjustBalance,shiftOpening,reconcileAccountBalances,reconcile,fixBalance:fixBalance,flowOf,causes,getName,get,ownerOf,userFor,sharedAccount,renderAll,renderSummary,onTypeChange,onOwnerChange,negAccounts,negOk,negText,renderNeg}
 })();
 
 App.Transactions=(function(){
@@ -4059,13 +4076,22 @@ App.Payday=(function(){
   function _cash(){return roundMoney(S.accounts().reduce(function(s,a){return s+(LIQ[a.type]?a.balance||0:0)},0))}
   function _noCut(){var n=0;App.Cards.cards().forEach(function(c){if(!c.statementDay&&(c.balance||0)<0)n-=c.balance});return roundMoney(n)}
   // Sıradaki maaşa kadar güvenle harcanabilir: banka ve nakitteki paradan o güne kadarki ödemeler düşülür, para en dibe indiği an ölçülür
-  // (birikim payı ayrılmadan; karta yazılan harcama ekstre ödeme gününde sayılır). Beklenen maaş yoksa ay sonuna kadar bakılır
+  // (birikim payı ayrılmadan; karta yazılan harcama ekstre ödeme gününde sayılır). Beklenen maaş yoksa ay sonuna kadar bakılır.
+  // Maaştan hemen sonra gelen ödemeler (kart ekstresi, kira) maaşı aşıyorsa bugünkü paranın bir kısmı onlara gerekir: önümüzdeki 45 günde
+  // bakiyenin en dibe indiği an maaş öncesinden düşükse tutar ona göre azalır (after: o günün tarihi, ödemesi ve ayrılan tutar)
   function safe(extra){
     var today=td(),list=App.Cashflow.items(45,extra),inc=list.filter(function(x){return x.type==='income'&&x.src==='Tekrarlayan'}),top=inc.reduce(function(s,x){return Math.max(s,x.amount)},0),next=inc.filter(function(x){return x.amount>=top*0.5})[0]||null;
     var m=today.slice(0,7),p=m.split('-'),end=m+'-'+String(new Date(+p[0],+p[1],0).getDate()).padStart(2,'0'),until=next?next.date:end;
     var bal=_cash()-_noCut(),low=bal;list.forEach(function(x){if(x.card||(next?x.date>=until:x.date>until))return;bal+=x.type==='income'?x.amount:-x.amount;if(bal<low)low=bal});
-    var left=Math.round((new Date(until+'T12:00:00')-new Date(today+'T12:00:00'))/864e5)+(next?0:1),days=Math.max(1,left);low=roundMoney(low);
-    return{amount:low,days:days,perDay:low>0?roundMoney(low/days):0,until:until,salary:!!next};
+    var left=Math.round((new Date(until+'T12:00:00')-new Date(today+'T12:00:00'))/864e5)+(next?0:1),days=Math.max(1,left),after=null;low=roundMoney(low);
+    if(next){var b2=_cash()-_noCut(),low2=b2,at=null;list.forEach(function(x){if(x.card)return;b2+=x.type==='income'?x.amount:-x.amount;if(b2<low2-0.005){low2=b2;at=x}});
+      low2=roundMoney(low2);if(at&&at.date>=until&&low2<low-0.009){after={date:at.date,label:at.label,kept:roundMoney(low-low2)};low=low2}}
+    return{amount:low,days:days,perDay:low>0?roundMoney(low/days):0,until:until,salary:!!next,after:after};
+  }
+  // Bildirim ve kısa notlardaki tek satır
+  function safeText(sf,long){
+    if(sf.amount<0)return'Güvenle harcanabilir para yok: '+(sf.after?fd(sf.after.date)+' ödemesine ':'yaklaşan ödemelere ')+fmt(-sf.amount)+' eksik';
+    return(sf.salary?'Maaşa kadar'+(long?' ('+fd(sf.until)+')':''):'Ay sonuna kadar')+' güvenle harcanabilir: '+fmt(sf.amount)+(long&&sf.perDay>0?' (günde '+fmt(sf.perDay)+')':'');
   }
   function plan(){
     var m=tm(),today=td(),p=m.split('-'),dim=new Date(+p[0],+p[1],0).getDate(),end=m+'-'+String(dim).padStart(2,'0'),left=Math.round((new Date(end+'T12:00:00')-new Date(today+'T12:00:00'))/864e5)+1;
@@ -4088,7 +4114,7 @@ App.Payday=(function(){
   function render(){
     var el=document.getElementById('ozet-payday');if(!el)return;var o=plan(),sv=S.accounts().some(function(a){return a.type==='savings'}),MAX=6;
     var h='<div class="card pd-card"><div class="pd-head"><div><div class="pd-title">'+MF[+o.month.slice(5)-1]+' sonuna kadar ('+o.daysLeft+' gün)</div><div class="pd-sub">Bu ay gelen '+fmt(o.received)+(o.incomeTotal>0.009?' · gelecek '+fmt(o.incomeTotal):'')+'</div></div></div>';
-    var sf=safe();if(!sf.salary&&Math.abs(sf.amount-o.free)<0.01)h+='<div class="pd-note">Maaşınızı Tekrarlayan\'a eklerseniz harcanabilir tutar maaş gününe kadar hesaplanır.</div>';else h+='<div class="pd-safe'+(sf.amount<0?' neg':'')+'"><span>'+(sf.salary?'Maaşa kadar ('+fd(sf.until)+')':'Ay sonuna kadar')+' güvenle harcanabilir</span><b>'+(sf.amount<0?'−'+fmt(-sf.amount):fmt(sf.amount))+'</b><small>'+(sf.amount<0?'Yaklaşan ödemelere yetmiyor.':sf.days+' gün · günde '+fmt(sf.perDay))+' Birikim ayrılmadan, yaklaşan ödemeler düşüldü.'+(sf.salary?'':' Maaşınızı Tekrarlayan\'a eklerseniz maaş gününe kadar hesaplanır.')+'</small></div>';
+    var sf=safe();if(!sf.salary&&Math.abs(sf.amount-o.free)<0.01)h+='<div class="pd-note">Maaşınızı Tekrarlayan\'a eklerseniz harcanabilir tutar maaş gününe kadar hesaplanır.</div>';else h+='<div class="pd-safe'+(sf.amount<0?' neg':'')+'"><span>'+(sf.salary?'Maaşa kadar ('+fd(sf.until)+')':'Ay sonuna kadar')+' güvenle harcanabilir</span><b>'+(sf.amount<0?'−'+fmt(-sf.amount):fmt(sf.amount))+'</b><small>'+(sf.amount<0?(sf.after?fd(sf.after.date)+' tarihindeki ödemeye ('+esc(sf.after.label)+') maaşla birlikte yetmiyor.':'Yaklaşan ödemelere yetmiyor.'):sf.days+' gün · günde '+fmt(sf.perDay)+(sf.after?'. Maaştan sonraki '+fd(sf.after.date)+' ödemesi ('+esc(sf.after.label)+') için '+fmt(sf.after.kept)+' ayrıldı.':''))+' Birikim ayrılmadan, yaklaşan ödemeler düşüldü.'+(sf.salary?'':' Maaşınızı Tekrarlayan\'a eklerseniz maaş gününe kadar hesaplanır.')+'</small></div>';
     h+='<div class="pd-sum"><div><span>Hesaplarda</span><b>'+fmt(o.cash)+'</b></div>'+(o.incomeTotal>0.009?'<div><span>+ Gelecek</span><b class="pos">'+fmt(o.incomeTotal)+'</b></div>':'')+'<div><span>− Ödenecek</span><b>'+fmt(o.paymentsTotal)+'</b></div><div><span>− Önce ayır</span><b>'+fmt(o.setAsideTotal)+'</b></div>'+
       '<div class="pd-free'+(o.free<0?' neg':'')+'"><span>= Harcanabilir</span><b>'+(o.free<0?'−'+fmt(-o.free):fmt(o.free))+'</b><small>'+(o.free<0?'ödemelere ve birikime yetmiyor':'günde '+fmt(o.perDay))+'</small></div></div>';
     if(o.setAside.length){h+='<div class="pd-h">1 · Önce kendine öde</div>'+o.setAside.map(function(x){return _row(x,x.key==='save'&&x.amount<=0.009?'done':'')}).join('');
@@ -4109,7 +4135,7 @@ App.Payday=(function(){
       if(typeof renderAllViews==='function')renderAllViews();else render();App.UI.toast(fmt(amt)+' birikime aktarıldı.');
     });
   }
-  return{plan:plan,safe:safe,render:render,transfer:transfer};
+  return{plan:plan,safe:safe,safeText:safeText,render:render,transfer:transfer};
 })();
 
 App.Goals=(function(){
@@ -6183,6 +6209,27 @@ function tombDrop(m,remote){
   return m;
 }
 
+// ---- Son hatalar: telefonda olan beklenmeyen hatalar (window.__ferr yazar); kullanıcı kopyalayıp geliştiriciye gönderebilir ----
+App.ErrLog=(function(){
+  var K='ft_errlog';
+  function list(){try{var a=JSON.parse(localStorage.getItem(K)||'[]');return Array.isArray(a)?a.filter(function(x){return x&&x.m}):[]}catch(e){return[]}}
+  function _dt(t){return new Date(t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+  function renderCard(){
+    var el=document.getElementById('setErrCard');if(!el)return;var a=list();
+    el.innerHTML='<div class="sh-title">🩺 Son Hatalar</div><div class="set-sub">'+(a.length?a.length+' farklı hata kayıtlı · en son '+esc(_dt(a[0].t))+'. Yalnız bu cihazda durur; kopyalayıp geliştiriciye gönderebilirsiniz.':'✓ Kayıtlı hata yok. Uygulamada beklenmeyen bir hata olursa burada görünür.')+'</div>'+(a.length?'<div class="set-actions"><button class="btn btn-sm btn-ghost" onclick="App.ErrLog.open()">Göster</button><button class="btn btn-sm btn-ghost" onclick="App.ErrLog.copy()">Kopyala</button><button class="btn btn-sm btn-ghost" onclick="App.ErrLog.clear()">Temizle</button></div>':'');
+  }
+  function text(){var v=document.getElementById('appVersion');return'Aile Kasası hata kaydı · '+(v?v.textContent.trim():'')+'\nCihaz: '+navigator.userAgent+'\n\n'+list().map(function(x){return _dt(x.t)+' ['+x.k+'] '+x.m+(x.n>1?' ('+x.n+' kez)':'')+'\n  sayfa: '+(x.p||'-')+' · sürüm: '+(x.v||'-')+(x.s?'\n  '+x.s.replace(/\n/g,'\n  '):'')}).join('\n\n')}
+  function open(){
+    var a=list();if(!a.length)return;var div=document.createElement('div');div.id='errLogHolder';
+    div.innerHTML='<div class="modal-bd show" onclick="if(event.target===this)App.UI.closeModal(\'errLogHolder\')"><div class="modal"><div class="modal-title">🩺 Son Hatalar</div>'+a.map(function(x){return'<div class="sms-q-item"><div class="sms-q-main"><div class="sms-q-why">'+esc(_dt(x.t))+' · '+esc(x.k)+(x.n>1?' · '+x.n+' kez':'')+(x.p?' · '+esc(x.p):'')+'</div><div class="sms-q-txt">'+esc(x.m)+'</div></div></div>'}).join('')+
+      '<div class="modal-actions"><button class="btn btn-ghost" id="errLogClose" onclick="App.UI.closeModal(\'errLogHolder\')">Kapat</button><button class="btn btn-primary" onclick="App.ErrLog.copy()">Kopyala</button></div></div></div>';
+    App.UI.mountModal(div,'#errLogClose');
+  }
+  function copy(){var t=text();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){App.UI.toast('Hata kaydı kopyalandı.','ok')},function(){App.UI.toast('Kopyalanamadı; Göster ile açıp ekran görüntüsü alın.','err')})}
+  function clear(){try{localStorage.removeItem(K)}catch(e){}renderCard();App.UI.toast('Hata kaydı temizlendi.','info')}
+  return{list:list,renderCard:renderCard,open:open,text:text,copy:copy,clear:clear};
+})();
+
 // ---- Cihazlar arası eşitleme (uçtan uca şifreli) ----
 App.Sync=(function(){
   var CFG_KEY='ft_sync',BASE_KEY='sync_base',ARRAY_STORES=['pf_t','pf_g','pf_a','pf_r','pf_d','pf_f','pf_p','pf_ru','pf_nw','pf_sq','pf_l'],MAP_STORES=['pf_b','pf_bm','pf_cpi'];
@@ -6235,7 +6282,7 @@ App.Sync=(function(){
     }finally{_applying=false}
     renderAllViews();
   }
-  function _mark(ok,msg){var c=cfg();if(!c)return;c.lastError=ok?'':msg;if(ok)c.lastSync=Date.now();saveCfg(c);renderCard()}
+  function _mark(ok,msg){var c=cfg();if(!c)return;if(!ok&&!/çevrimdışı/.test(msg||'')&&window.__ferr)__ferr('eşitleme',msg);c.lastError=ok?'':msg;if(ok)c.lastSync=Date.now();saveCfg(c);renderCard()}
   function touch(k){
     if(_applying||!configured())return;
     if(k!=='pf_s'&&ARRAY_STORES.indexOf(k)<0&&MAP_STORES.indexOf(k)<0)return;
@@ -6287,6 +6334,38 @@ App.Sync=(function(){
     return _busy;
   }
   function resetBase(){return IDB.del(BASE_KEY).catch(function(){})}
+  // ---- Geçmiş sürümler ----
+  // Sunucu her gün, o günün ilk değişikliğinden önceki şifreli hâli saklar (son 7 gün). Bir güne dönülünce o hâl bu cihaza yüklenir ve normal
+  // eşitlemeyle bütün telefonlara yansır (sonradan eklenenler silinir, değişiklikler geri alınır). Dönmeden önceki hâl bu cihazda saklanır
+  var PRE='pre_restore';
+  function _facts(s){var t=(s.stores||{}).pf_t||[],last='';t.forEach(function(x){if(x&&x.date>last&&x.date<=td())last=x.date});return{txns:t.length,accs:((s.stores||{}).pf_a||[]).length,cash:roundMoney(((s.stores||{}).pf_a||[]).reduce(function(m,a){return m+(a&&a.type!=='card'?+a.balance||0:0)},0)),last:last}}
+  function history(){
+    var c=cfg();if(!configured())return;App.UI.closeModal('histHolder');
+    var div=document.createElement('div');div.id='histHolder';
+    div.innerHTML='<div class="modal-bd show" onclick="if(event.target===this)App.UI.closeModal(\'histHolder\')"><div class="modal"><div class="modal-title">🕘 Geçmiş Sürümler</div><div class="set-sub" style="margin-bottom:10px">Son 7 günün şifreli kopyaları. Her gün, o gün yapılan değişikliklerden önceki hâli gösterir. Bir güne dönmek bütün telefonları etkiler.</div><div id="histList"><div class="set-sub">Yükleniyor…</div></div><div class="modal-actions"><button class="btn btn-ghost" id="histClose" onclick="App.UI.closeModal(\'histHolder\')">Kapat</button></div></div></div>';
+    App.UI.mountModal(div,'#histClose');
+    return Promise.all([api(c,'GET','/history'),IDB.get(PRE).catch(function(){return null})]).then(function(r){
+      var el=document.getElementById('histList');if(!el)return;if(r[0].status!==200)throw new Error('x');var it=r[0].body.items||[],p=r[1]&&r[1].vault===c.vault&&Date.now()-r[1].at<30*864e5?r[1]:null;
+      var row=function(k,t,s){return'<div class="sms-q-item"><div class="sms-q-main"><div class="sms-q-why">'+t+'</div><div class="sms-q-txt">'+s+'</div></div><div class="sms-q-act"><button class="btn btn-sm btn-ghost" onclick="App.Sync.historyOpen(\''+k+'\')">Bak</button></div></div>'};
+      el.innerHTML=(p?row('pre','Geri dönmeden önceki hâl',esc(new Date(p.at).toLocaleString('tr-TR'))+' · yalnız bu telefonda'):'')+it.filter(function(x){return validDate(x.day)}).map(function(x){return row(x.day,esc(fd(x.day))+' sabahı','son değişiklik '+esc(new Date(+x.updatedAt).toLocaleString('tr-TR')))}).join('')||'<div class="set-sub">Henüz kopya yok. İlk kopya, yarınki ilk değişiklikte oluşur.</div>';
+    }).catch(function(){var el=document.getElementById('histList');if(el)el.innerHTML='<div class="set-sub">Geçmiş alınamadı. İnternet bağlantısını kontrol edip yeniden deneyin.</div>'});
+  }
+  function historyOpen(k){
+    var c=cfg();if(!c)return;var get=k==='pre'?IDB.get(PRE).then(function(p){if(!p)throw new Error('Kopya bulunamadı.');return p.snap}):api(c,'GET','/history/'+k).then(function(r){if(r.status!==200)throw new Error('Kopya alınamadı.');return decrypt(c,r.body.data)});
+    return get.then(function(snap){
+      var a=_facts(snap),b=_facts(collect()),d=a.txns-b.txns;
+      App.UI.confirmModal({title:(k==='pre'?'Önceki hâle':fd(k)+' sabahına')+' dön',danger:true,okLabel:'Bu Hâle Dön',
+        text:'Kopyada: '+a.txns+' işlem, '+a.accs+' hesap'+(a.last?', son işlem '+fd(a.last):'')+', hesaplarda '+fmt(a.cash)+'.\nŞimdi: '+b.txns+' işlem, '+b.accs+' hesap, hesaplarda '+fmt(b.cash)+'.\n\n'+(d<0?'Kopyadan sonra eklenen kayıtlar (yaklaşık '+(-d)+' işlem) silinir ve değişiklikler geri alınır. ':'Kopyadan sonraki değişiklikler geri alınır. ')+'Bütün telefonlara yansır. Şimdiki hâliniz bu telefonda saklanır; isterseniz geri alırsınız.'},function(){_restoreSnap(snap)});
+    }).catch(function(e){App.UI.toast(e&&e.message||'Kopya açılamadı.','err')});
+  }
+  function _restoreSnap(snap){
+    var c=cfg();return syncNow({quiet:true}).then(function(ok){
+      if(!ok)throw new Error('Önce eşitleme tamamlanmalı; internet bağlantısını kontrol edin. Hiçbir şey değişmedi.');
+      return IDB.set(PRE,{vault:c.vault,at:Date.now(),snap:collect()}).then(function(){
+        var s=JSON.parse(JSON.stringify(snap));s.s=Object.assign({},s.s,{tombCut:Date.now()});apply(s);App.UI.closeModal('histHolder');return syncNow({quiet:true})}).then(function(ok2){
+        App.UI.toast(ok2?'Seçtiğiniz hâle dönüldü; diğer telefonlara da yansıyacak.':'Bu telefonda dönüldü; internet gelince diğer telefonlara yansıyacak.','ok');return true});
+    }).catch(function(e){App.UI.toast(e&&e.message||'Geri dönülemedi.','err');return false});
+  }
   function _serverOk(url){return fetch(url+'/v1/config',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||j.api!==1)throw 0;return j}).catch(function(){throw new Error('Bu adreste Aile Kasası eşitleme sunucusu bulunamadı.')})}
   function _newIds(){return{vault:b64u(crypto.getRandomValues(new Uint8Array(16))),key:b64u(crypto.getRandomValues(new Uint8Array(32))),deviceId:b64u(crypto.getRandomValues(new Uint8Array(12)))}}
   function start(url,regKey){
@@ -6362,7 +6441,7 @@ App.Sync=(function(){
     if(!available()){el.innerHTML=head+'<div class="set-sub">Bu tarayıcıda kullanılamıyor (güvenli bağlantı gerekir).</div>';return}
     if(!configured()){el.innerHTML=head+'<div class="set-sub">Aile üyelerinin telefonları aynı verileri görsün. Veri cihazda uçtan uca şifrelenir; Cloudflare sunucusu içeriği okuyamaz.</div><div class="set-actions"><button class="btn btn-sm btn-ghost" onclick="App.Sync.startPrompt()">Eşitlemeyi Başlat</button><button class="btn btn-sm btn-ghost" onclick="App.Sync.joinPrompt()">Kodla Katıl</button></div>';return}
     var when=c.lastSync?new Date(c.lastSync).toLocaleString('tr-TR'):'henüz yok',host='';try{host=new URL(c.url).host}catch(e){}
-    el.innerHTML=head+'<div class="set-sub">'+(c.lastError?'<span style="color:var(--red)">⚠ '+esc(c.lastError)+'</span><br/>':'✓ Açık · ')+'Son eşitleme: '+esc(when)+' · '+esc(host)+'<br/>'+(live()?'⚡ Anlık bağlantı açık: diğer cihazlardaki değişiklikler hemen gelir.':'Anlık bağlantı yok; 30 sn\'de bir kontrol ediliyor.')+'</div><div class="set-actions"><button class="btn btn-sm btn-ghost" onclick="App.Sync.syncNow({manual:true})">Şimdi Eşitle</button><button class="btn btn-sm btn-ghost" onclick="App.Sync.showCode()">Cihaz Ekle</button><button class="btn btn-sm btn-ghost" onclick="App.Sync.disable()">Bu Cihazda Kapat</button><button class="btn btn-sm btn-ghost" style="border-color:var(--red);color:var(--red)" onclick="App.Sync.destroy()">Sunucudan Sil</button></div>';
+    el.innerHTML=head+'<div class="set-sub">'+(c.lastError?'<span style="color:var(--red)">⚠ '+esc(c.lastError)+'</span><br/>':'✓ Açık · ')+'Son eşitleme: '+esc(when)+' · '+esc(host)+'<br/>'+(live()?'⚡ Anlık bağlantı açık: diğer cihazlardaki değişiklikler hemen gelir.':'Anlık bağlantı yok; 30 sn\'de bir kontrol ediliyor.')+'</div><div class="set-actions"><button class="btn btn-sm btn-ghost" onclick="App.Sync.syncNow({manual:true})">Şimdi Eşitle</button><button class="btn btn-sm btn-ghost" onclick="App.Sync.showCode()">Cihaz Ekle</button><button class="btn btn-sm btn-ghost" onclick="App.Sync.history()">🕘 Geçmiş Sürümler</button><button class="btn btn-sm btn-ghost" onclick="App.Sync.disable()">Bu Cihazda Kapat</button><button class="btn btn-sm btn-ghost" style="border-color:var(--red);color:var(--red)" onclick="App.Sync.destroy()">Sunucudan Sil</button></div>';
   }
   // ---- Anlık eşitleme: sunucudaki VaultHub'a WebSocket; başka cihaz yazınca {version} haberi gelir ----
   function live(){return!!(_ws&&_ws.readyState===1)}
@@ -6391,7 +6470,7 @@ App.Sync=(function(){
     // Yedek yoklama: anlık bağlantı yokken 30 sn'de bir, varken 5 dk'da bir
     var n=0;_poll=setInterval(function(){if(!configured()||document.hidden)return;n++;if(!live()||n%10===0)syncNow({quiet:true});if(!live())connectLive()},30000);
   }
-  return{live:live,connectLive:connectLive,configured:configured,available:available,cfg:cfg,syncNow:syncNow,touch:touch,resetBase:resetBase,start:start,startPrompt:startPrompt,join:join,joinPrompt:joinPrompt,parseCode:parseCode,codeOf:codeOf,showCode:showCode,disable:disable,destroy:destroy,renderCard:renderCard,init:init,api:api,encrypt:encrypt,decrypt:decrypt,collect:collect};
+  return{history:history,historyOpen:historyOpen,live:live,connectLive:connectLive,configured:configured,available:available,cfg:cfg,syncNow:syncNow,touch:touch,resetBase:resetBase,start:start,startPrompt:startPrompt,join:join,joinPrompt:joinPrompt,parseCode:parseCode,codeOf:codeOf,showCode:showCode,disable:disable,destroy:destroy,renderCard:renderCard,init:init,api:api,encrypt:encrypt,decrypt:decrypt,collect:collect};
 })();
 
 // ---- Uygulama kapalıyken bildirim (Web Push) ----
@@ -6421,7 +6500,7 @@ App.Push=(function(){
   // Bildirim metni için cihazda (IndexedDB) tutulan kısa özet; sunucuya gitmez: güvenle harcanabilir tutar ve bütçesi en dar 3 kategori
   function spendSnap(){
     var out={at:Date.now(),safe:'',lines:[]};
-    try{var sf=App.Payday.safe();out.safe=(sf.salary?'Maaşa kadar ('+fd(sf.until)+')':'Ay sonuna kadar')+' güvenle harcanabilir: '+(sf.amount<0?'−'+fmt(-sf.amount):fmt(sf.amount))+(sf.perDay>0?' (günde '+fmt(sf.perDay)+')':'')}catch(e){}
+    try{out.safe=App.Payday.safeText(App.Payday.safe(),true)}catch(e){}
     try{var b=S.budgets();Object.keys(b).filter(function(c){return b[c]>0}).map(function(c){return App.Budget.status(c)}).sort(function(x,y){return y.pct-x.pct}).slice(0,3).forEach(function(s){var left=roundMoney(s.limit-s.spent);out.lines.push(s.cat+': '+(left<0?fmt(-left)+' aşıldı':fmt(left)+' kaldı'))})}catch(e){}
     // Bildirimde kategori ve bütçe: şifreli push'taki işyeri adı bu cihazda kategoriye çevrilir (sunucu kategoriyi ve bütçeyi bilmez).
     // left: aylık bütçesi olan kategorinin kalanı; rules: "Notta geçer" kuralları; shops: işyerinin ilk sözcüğü → [kategori, uygulamadaki adı]
@@ -6512,6 +6591,8 @@ App.BankSms=(function(){
     // Ek: -den/-de/-te, yönelme -ye/-ne/-e ("YEMEKSEPETI'ne", "STEAM'e"), -nden/-nde
     var re=/([a-z0-9][a-z0-9 &.*\/-]{1,48}?)'(?:nden|ndan|nde|nda|den|dan|ten|tan|de|da|te|ta|ye|ya|ne|na|e|a)\b/g;while((m=re.exec(f)))cands.push([m.index,m[1].length]);
     if((m=/([a-z0-9][a-z0-9 .&-]{1,30}?)\s+(?:faturasi|faturaniz|fatura odemesi)/.exec(f)))cands.push([m.index,m[1].length]);
+    // "SPOTIFY için 59,99 TL tutarında ödemeniz alındı" (abonelik): ad "için"den ve tutardan hemen önce
+    if((m=/(?:^|[\s.:])([a-z0-9][a-z0-9 .&*\/-]{1,30}?)\s+icin\s+(?:tl|try|₺)?\s*\d[\d.,]*\s*(?:tl|try|₺)?/.exec(f))&&/(odeme|abonelik|harcama|islem)/.test(f))cands.push([m.index+m[0].indexOf(m[1]),m[1].length]);
     // "… tutarında ödeme yapıldı: STEAM" (Papara ve benzerleri)
     if((m=/(?:odeme|harcama|alisveris) yapil(?:di|mistir)\s*:\s*([a-z0-9][^,;:\n]{1,40}?)(?=\s*(?:,|;|\.\s|\.?$))/.exec(f)))cands.push([m.index+m[0].lastIndexOf(m[1]),m[1].length]);
     // Aday kelime başından başlar: 40 harflik pencere kelimenin ortasından başlarsa "artınızla" gibi parça işyeri sanılıyordu
@@ -6587,6 +6668,9 @@ App.BankSms=(function(){
     var inc=/(hesabiniza|hesabina|kartiniza|lehinize|adiniza)/.test(f)||/(yatirildi|yatirilmistir|yatmistir|gelmistir|gelen (eft|fast|havale|para)|alacak(landirildi| kaydedil))/.test(f)||o.salary||o.refund;
     var exp=/(harcama|alisveris|odemeniz|odeme yapil|cekilmistir|cekildi|cekim|tahsil edil|borclandiril|hesabinizdan|kartinizdan|kartinizla|kartiniz ile|kart ile|giden (eft|fast|havale)|gonderilmistir|gonderildi|satin al|otomatik odeme)/.test(f);
     if(o.refund)exp=false;
+    // Kart ya da hesap sözcüğü geçmeyen kısa bildirim ("BIM … firmasından 752,50 TL işlem yapıldı", "… işyerine 85 TL ödeme yaptınız",
+    // "… işyerinden 99,99 TL ödeme alındı"): işyeri adıyla birlikte işlem/ödeme geçiyorsa harcamadır
+    if(!inc&&!exp&&!o.refund&&/(firmasindan|firmasina|isyerin(den|de|e)|magazasin(dan|da))\b/.test(f)&&/(islem|odeme|cekim)/.test(f))exp=true;
     // Kredi kullanımı, kredi taksidi, yatırım alım-satımı, mevduat faizi: yönü ve türü sözcükten bellidir
     var bk=bankKind(f);
     if(bk==='depInt'&&!o.refund){inc=true;exp=false;o.depInt=true}
@@ -6722,7 +6806,30 @@ App.BankSms=(function(){
   function _isPre(a,date,recv){var st=balanceStart(a);if(!st||date>st)return false;if(date<st)return true;var bt=Math.max(a.ts>1e12?a.ts:0,a.balTs||0);return!!(recv&&bt&&recv<bt)}
   function _preFix(ids,recv){var arr=S.txns(),today=td(),ch=[];arr.forEach(function(t){if(ids.indexOf(t.id)<0||t.preOpen||!t.accountId||!t.balanceApplied||t.date>today)return;var a=App.Accounts.get(t.accountId);if(a&&_isPre(a,t.date,recv)){t.preOpen=true;ch.push(t)}});
     if(!ch.length)return 0;S.saveTxns(arr);ch.forEach(function(t){var v=t.type==='income'?t.amount:-t.amount;App.Accounts.adjustBalance(t.accountId,-v);App.Accounts.shiftOpening(t.accountId,-v)});return ch.length}
-  function _stamp(ids,sh,sp){var arr=S.txns(),ch=false;arr.forEach(function(t){if(ids.indexOf(t.id)>=0&&!t.sh){t.sh=sh;t.sp=sp;ch=true}});if(ch)S.saveTxns(arr)}
+  function _stamp(ids,sh,sp,at){var arr=S.txns(),ch=false;arr.forEach(function(t){if(ids.indexOf(t.id)>=0&&!t.sh){t.sh=sh;t.sp=sp;ch=true}
+    if(at&&!t.mt&&t.src==='sms'&&ids.some(function(i){return t.id===i||t.id.indexOf(i+'_')===0})){t.mt=at;ch=true}});if(ch)S.saveTxns(arr)}
+  // Mesajın anı: e-postada bankanın gönderdiği dakika (betik 5 dakikaya kadar geç getirir), diğerlerinde sunucuya geliş anı
+  function _msgAt(it){var m=/e-posta tarihi:\s*(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})/.exec(fold(it.text));if(m){var d=new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5],59).getTime();if(d>1e12)return d}return +it.receivedAt||Date.now()}
+  // "Kullanilabilir limit : 2.857,69 TL", "KalanLimit:3,912.40 TL", "5,930.56 TL limitiniz kalmıştır" → sayı; yoksa null
+  function bankLimit(text){
+    var f=fold(String(text||'').replace(/\s+/g,' ')),m=/(?:kullanilabilir|kalan|guncel|mevcut)\s?(?:kart\s)?limit\w*\s*[:=]?\s*(?:(?:tl|try|₺)\s*(\d[\d.,]*)|(\d[\d.,]*)\s*(?:tl|try|₺))/.exec(f)||/(\d[\d.,]*)\s*(?:tl|try|₺)\s+(?:kullanilabilir\s+)?limit\w*\s+(?:kalmistir|kaldi|bulunmaktadir)/.exec(f);
+    if(!m)return null;var v=_num((m[1]||m[2]).replace(/[.,]+$/,''));return isFinite(v)&&v>=0&&v<MAX_MONEY?v:null;
+  }
+  function _putLimit(acc,at,v){var arr=S.accounts(),r=arr.find(function(x){return x.id===App.Cards.root(acc).id});if(!r||!(r.limit>0))return false;
+    r.bl=(r.bl||[]).filter(function(x){return x[0]!==at}).concat([[at,v]]).sort(function(x,y){return x[0]-y[0]}).slice(-12);S.saveAccounts(arr);return true}
+  // Kart mesajındaki kalan limit, kartı kesin bilinen (son 4 hane ya da banka) mesajdan alınır; reklam ve bilgi mesajından alınmaz
+  function _noteLimit(it,at){
+    var v=bankLimit(it.text);if(v===null)return;var p=parse(it.text,it.receivedAt);if(p.kind==='ignore'||p.kind==='test')return;
+    var id=resolveAccount(p,_userOf(it.label)),a=id&&p.accBy!=='default'?App.Accounts.get(id):null;if(a&&a.type==='card')_putLimit(a,at,v);
+  }
+  // İlk kullanımda: kartın saklanan mesajları içinde limit yazan en yeni kayıt başlangıç noktası olur
+  function seedLimits(){
+    var best={};S.txns().forEach(function(t){if(t.src!=='sms'||!t.raw)return;var a=App.Accounts.get(t.accountId);if(!a||a.type!=='card')return;var r=App.Cards.root(a);if(!(r.limit>0)||(r.bl&&r.bl.length))return;
+      var v=bankLimit(t.raw);if(v===null)return;var h=/saat\s*:?\s*(\d{1,2})[:.](\d{2})/.exec(fold(t.raw)),e=_msgAt({text:t.raw,receivedAt:1}),at=t.mt||(e>1?e:h?new Date(t.date+'T'+h[1].padStart(2,'0')+':'+h[2]+':59').getTime():0)||new Date(t.date+'T23:59:00').getTime();
+      if(!best[r.id]||at>best[r.id][1])best[r.id]=[a,at,v]});
+    Object.keys(best).forEach(function(k){_putLimit(best[k][0],best[k][1],best[k][2])});
+  }
+  var _hit=null;
   // Eş kaydın aynı harcama olduğu kesin mi: öbür kanaldan (SMS/e-posta/ekstre) ya da tekrarlayandan geldiyse, notu boşsa
   // ya da işyeri adları uyuşuyorsa evet. Elle girilmiş başka adlı kayıt (Migros ↔ ŞOK) ayrı harcama olabilir: sessizce atılmaz, onaya düşer
   var GENERIC=/^(market|alisveris|harcama|odeme|fatura|kart|kredi|banka|yemek|gida|diger|magaza|magazacilik|ticaret|tic|san|sanayi|yeni|elle|girildi|the|ve)$/;
@@ -6857,7 +6964,9 @@ App.BankSms=(function(){
   // Gelen kutusu öğelerini işler; {added,updated,dupes,queued,ignored,test}
   function ingest(items){
     var res={added:0,updated:0,dupes:0,queued:0,ignored:0,test:0},q=S.smsQueue().slice(),qChanged=false;
-    items.forEach(function(it){var sid='sms'+it.id+'_'+_h(it.text).slice(0,6),extra=one(it,sid),ids=[sid,sid+'_0',sid+'_i'];_stamp(ids.concat(extra?[extra]:[]),_sh(it.text),_sp(it.label));var np=_preFix(ids,+it.receivedAt||0);if(np)res.pre=(res.pre||0)+np});
+    items.forEach(function(it){_hit=null;var at=_msgAt(it),sid='sms'+it.id+'_'+_h(it.text).slice(0,6),extra=one(it,sid),ids=[sid,sid+'_0',sid+'_i'];_stamp(ids.concat(extra?[extra]:[]),_sh(it.text),_sp(it.label),at);var np=_preFix(ids,+it.receivedAt||0);if(np)res.pre=(res.pre||0)+np;
+      // Aynı harcama öbür kanaldan birkaç saniye sonra yazılmış olabilir: limitin anı o kayıttan önce sayılmaz
+      if(_hit&&_hit.mt>at&&_hit.mt-at<36e5)at=_hit.mt;_noteLimit(it,at)});
     function one(it,sid){
       var p=parse(it.text,it.receivedAt),userId=_userOf(it.label);p.raw=it.text;
       var via=_viaOf(it.label);if(via)p.via=via;
@@ -6887,7 +6996,7 @@ App.BankSms=(function(){
         // Planlı maaş bir kez bankadaki gerçek maaşla eşleşir (src:'sms'); aynı ay gelen ikinci "maaş" mesajı (ikramiye, ek ödeme) onu ezmez, ayrı kayıt olur
         if(sal){var ch={},changed=Math.abs(sal.amount-p.amount)>0.009||sal.date!==p.date||!sal.accountId;if(Math.abs(sal.amount-p.amount)>0.009)ch.amount=p.amount;if(sal.date!==p.date)ch.date=p.date;if(!sal.accountId)ch.accountId=accId;ch.src='sms';if(p.via)ch.via=p.via;App.Transactions.patch(sal.id,ch);if(changed)res.updated++;else res.dupes++;return sal.id}
         var dp=_dupe(p,accId,note);
-        if(dp&&_sure(dp,p,note)){res.dupes++;
+        if(dp&&_sure(dp,p,note)){res.dupes++;_hit=dp;
           // Eş kayıt varsayılan hesaba tahminle yazılmıştı, bu mesaj hesabı kesin söylüyor: kayıt doğru hesaba taşınır (bakiyeyle birlikte)
           if(dp.accGuess&&dp.accGuess===dp.accountId&&accId&&dp.accountId!==accId&&(p.accBy==='last4'||p.accBy==='bank'))App.Transactions.patch(dp.id,{accountId:accId,accGuess:''});
           // Öbür kanal işyerini yazmamıştı (Akbank e-postası yalnız harcama grubunu yazar), bu mesaj yazıyor (Akbank SMS'i):
@@ -6923,7 +7032,7 @@ App.BankSms=(function(){
       parts.push((t.note||t.category)+' '+fmt(t.amount)+' → '+t.category+(s?(left<0?' (bütçe '+fmt(-left)+' aşıldı)':' (bütçede '+fmt(left)+' kaldı)'):''))});
     if(!parts.length)return'';if(parts.length>3){extra=parts.length-3;parts=parts.slice(0,3)}
     var sf=null;try{sf=App.Payday.safe()}catch(e){}
-    return parts.join(' · ')+(extra?' · +'+extra+' harcama daha':'')+(sf?' · '+(sf.salary?'Maaşa kadar':'Ay sonuna kadar')+' güvenle harcanabilir: '+(sf.amount<0?'−'+fmt(-sf.amount):fmt(sf.amount)):'')+(r.queued?' · '+r.queued+' hareket onay bekliyor':'');
+    return parts.join(' · ')+(extra?' · +'+extra+' harcama daha':'')+(sf?' · '+App.Payday.safeText(sf):'')+(r.queued?' · '+r.queued+' hareket onay bekliyor':'');
   }
   function _summary(r){var a=[];if(r.added)a.push(r.added+' banka hareketi eklendi');if(r.transfers)a.push(r.transfers+' hesaplar arası aktarım eşleştirildi');if(r.own)a.push(r.own+' kendi hesaplarınız arası para aktarım sayıldı (gelir/gider değil)');if(r.loanIn)a.push(r.loanIn+' kredi kullanımı gelir sayılmadı');if(r.invest)a.push(r.invest+' yatırım alım-satımı gelir/gider sayılmadı');if(r.loanSplit)a.push(r.loanSplit+' kredi taksidi faiz ve anapara olarak ayrıldı');if(r.pre)a.push(r.pre+' hareket hesabın başlangıç bakiyesine zaten dahil, bakiye değişmedi');if(r.updated)a.push(r.updated+' maaş kaydı güncellendi');if(r.queued)a.push(r.queued+' hareket Özet\'te onay bekliyor');return a.join(' · ')}
   // Sunucudaki kutuyu çek → işle → işlenenleri sil. Aynı anda tek çekim; görünür değilken çekmez.
@@ -7072,7 +7181,7 @@ App.BankSms=(function(){
       if(v.type==='move'&&v.to==='__ext'){
         // Uygulamada olmayan kendi hesabınız: bu hesapta tek taraflı aktarım (bakiye değişir, gelir-gider değil)
         var tid0=x.id.replace(/^sq/,'');if(S.txns().some(function(t){return t.id===tid0}))tid0=gid('t');
-        _add(tid0,{type:p.type==='income'?'income':'expense',amount:amt,date:v.date,via:_viaOf(x.label),transfer:true},v.acc,userId,'Transfer',String(v.note||'').trim().slice(0,500)||p.note||'Aktarım','');_stamp([tid0],_sh(x.text),_sp(x.label));_preFix([tid0],+x.receivedAt||0);
+        _add(tid0,{type:p.type==='income'?'income':'expense',amount:amt,date:v.date,via:_viaOf(x.label),transfer:true},v.acc,userId,'Transfer',String(v.note||'').trim().slice(0,500)||p.note||'Aktarım','');_stamp([tid0],_sh(x.text),_sp(x.label),_msgAt(x));_preFix([tid0],+x.receivedAt||0);
         S.saveSmsQueue(S.smsQueue().filter(function(y){return y.id!==id}));renderAllViews();App.UI.toast('Aktarım olarak eklendi (gelir/gider sayılmaz).','ok');return;
       }
       if(v.type==='move'){
@@ -7084,7 +7193,7 @@ App.BankSms=(function(){
         // Karşı hesapta bu aktarımın öbür yarısı (ör. öbür bankanın mesajıyla gider yazılmış) varsa ona bağlanır; ikinci kez yazılmaz
         var dir=from===a1?'expense':'income',cpx=App.Transactions.counterpart({id:'_q',type:dir,amount:amt,date:v.date,accountId:a1.id},a2.id,true);
         if(cpx){var tq=x.id.replace(/^sq/,'');if(S.txns().some(function(t){return t.id===tq}))tq=gid('t');
-          _add(tq,{type:dir,amount:amt,date:v.date,via:_viaOf(x.label),transfer:true},a1.id,userId,'Transfer',String(v.note||'').trim().slice(0,500)||'Aktarım','');_stamp([tq],_sh(x.text),_sp(x.label));_preFix([tq],+x.receivedAt||0);App.Transactions.toTransfer(tq,a2.id);
+          _add(tq,{type:dir,amount:amt,date:v.date,via:_viaOf(x.label),transfer:true},a1.id,userId,'Transfer',String(v.note||'').trim().slice(0,500)||'Aktarım','');_stamp([tq],_sh(x.text),_sp(x.label),_msgAt(x));_preFix([tq],+x.receivedAt||0);App.Transactions.toTransfer(tq,a2.id);
           S.saveSmsQueue(S.smsQueue().filter(function(y){return y.id!==id}));renderAllViews();App.UI.toast('Aktarım olarak eklendi ve '+a2.name+' hesabındaki kayıtla eşleşti (gelir/gider sayılmaz).','ok');return}
         var tr=App.Transactions.createTransfer({from:from.id,to:to.id,amount:amt,date:v.date,note:String(v.note||'').trim().slice(0,500)||(to.type==='card'?'Kart borcu ödemesi: '+to.name:''),userId:userId});
         var ta=S.txns(),xv=_viaOf(x.label);ta.forEach(function(t){if(t.transferId===tr.transferId){t.src='sms';if(xv)t.via=xv;if(t.accountId===a1.id){t.sh=_sh(x.text);t.sp=_sp(x.label)}}});S.saveTxns(ta);_preFix([tr.outId,tr.inId],+x.receivedAt||0);
@@ -7094,7 +7203,7 @@ App.BankSms=(function(){
       }
       var type=v.type==='income'?'income':'expense',cat=(type==='income'?IC:EC).indexOf(v.cat)>=0?v.cat:'Diğer';
       var tid=x.id.replace(/^sq/,'');if(S.txns().some(function(t){return t.id===tid}))tid=gid('t');
-      _add(tid,{type:type,amount:amt,date:v.date,via:_viaOf(x.label),raw:x.text,userCat:true},v.acc,App.Accounts.userFor(v.acc,userId),cat,String(v.note||'').trim().slice(0,500)||({email:'Banka e-postası',push:'Banka bildirimi'})[_viaOf(x.label)]||'Banka SMS',type==='income'?(_salaryRec({type:'income',salary:cat==='Maaş',amount:amt,date:v.date},App.Accounts.userFor(v.acc,userId))||{}).id:'');_stamp([tid],_sh(x.text),_sp(x.label));_preFix([tid],+x.receivedAt||0);
+      _add(tid,{type:type,amount:amt,date:v.date,via:_viaOf(x.label),raw:x.text,userCat:true},v.acc,App.Accounts.userFor(v.acc,userId),cat,String(v.note||'').trim().slice(0,500)||({email:'Banka e-postası',push:'Banka bildirimi'})[_viaOf(x.label)]||'Banka SMS',type==='income'?(_salaryRec({type:'income',salary:cat==='Maaş',amount:amt,date:v.date},App.Accounts.userFor(v.acc,userId))||{}).id:'');_stamp([tid],_sh(x.text),_sp(x.label),_msgAt(x));_preFix([tid],+x.receivedAt||0);
       var learned='';
       if(p.last4){var all=S.accounts(),a=all.find(function(y){return y.id===v.acc}),taken=all.some(function(y){return y.last4&&y.last4.split(',').indexOf(p.last4)>=0});
         if(a&&!taken){a.last4=(a.last4?a.last4+',':'')+p.last4;S.saveAccounts(all);learned=' …'+p.last4+' bundan sonra "'+a.name+'" hesabına otomatik işlenecek.'}}
@@ -7327,7 +7436,7 @@ App.BankSms=(function(){
     return n;
   }
   function init(){
-    if(reread())renderAllViews();
+    if(reread())renderAllViews();try{seedLimits()}catch(e){}
     renderCard();renderQueue();
     pull();
     document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
@@ -7358,7 +7467,7 @@ App.BankSms=(function(){
     App.UI.mountModal(div,'#smsMaskIn');maskRun();
   }
   function maskCopy(){var b=document.getElementById('smsMaskOut');if(!b||!b.value){App.UI.toast('Önce mesaj yapıştırın.','info');return}(navigator.clipboard?navigator.clipboard.writeText(b.value):Promise.reject()).then(function(){App.UI.toast('Kopyalandı.','ok')},function(){b.focus();b.select();App.UI.toast('Seçili metni kopyalayın.','info')})}
-  return{spendNote:spendNote,reread:reread,generic:_generic,sameShop:_sameShop,mask:mask,maskRun:maskRun,maskOpen:maskOpen,maskCopy:maskCopy,ignOpen:ignOpen,ignClear:ignClear,ignReview:ignReview,parse:parse,ingest:ingest,summary:_summary,resolveAccount:resolveAccount,byBank:byBank,twin:twin,paste:paste,pull:pull,setup:setup,disable:disable,test:test,copy:copy,guide:guide,setDefault:setDefault,renderCard:renderCard,renderQueue:renderQueue,accept:accept,dismiss:dismiss,dismissAll:dismissAll,init:init,url:url,_fold:fold,
+  return{bankLimit:bankLimit,seedLimits:seedLimits,spendNote:spendNote,reread:reread,generic:_generic,sameShop:_sameShop,mask:mask,maskRun:maskRun,maskOpen:maskOpen,maskCopy:maskCopy,ignOpen:ignOpen,ignClear:ignClear,ignReview:ignReview,parse:parse,ingest:ingest,summary:_summary,resolveAccount:resolveAccount,byBank:byBank,twin:twin,paste:paste,pull:pull,setup:setup,disable:disable,test:test,copy:copy,guide:guide,setDefault:setDefault,renderCard:renderCard,renderQueue:renderQueue,accept:accept,dismiss:dismiss,dismissAll:dismissAll,init:init,url:url,_fold:fold,
     mailSetup:mailSetup,mailDisable:mailDisable,mailGuide:mailGuide,mailCopy:mailCopy,mailScript:mailScript,mailUrl:mailUrl,_mailManifest:MANIFEST,
     pushSetup:pushSetup,pushDisable:pushDisable,pushGuide:pushGuide,pushCopy:pushCopy,pushTest:pushTest,pushUrl:pushUrl};
 })();
@@ -8540,7 +8649,7 @@ App.Settings=(function(){
     if(App.Invalid)App.Invalid.renderCard();
     var c=document.getElementById('setCpiInfo');if(c){var lm=App.Inflation.latestMonth().split('-');c.textContent='Son endeks: '+MF[+lm[1]-1]+' '+lm[0]+(App.Inflation.isStale()?' · güncelleme gerekiyor':'')}
     App.UI.renderThemePick();
-    App.Notifications.syncBtn();App.Categories.render();App.UI.syncActiveProfilePill();if(App.Lock)App.Lock.renderCard();if(App.Sync)App.Sync.renderCard();if(App.Push)App.Push.render();if(App.Market)App.Market.renderCard();
+    App.Notifications.syncBtn();App.Categories.render();App.UI.syncActiveProfilePill();if(App.Lock)App.Lock.renderCard();App.ErrLog.renderCard();if(App.Sync)App.Sync.renderCard();if(App.Push)App.Push.render();if(App.Market)App.Market.renderCard();
   }
   function wipe(){
     App.UI.promptModal({title:'Tüm Verileri Sil',text:'Bu işlem geri alınamaz. Onaylamak için SİL yazın.',fields:[{key:'confirm',label:'Onay',placeholder:'SİL'}],okLabel:'Kalıcı Olarak Sil'},function(v){
@@ -8754,6 +8863,7 @@ App.Cards=(function(){
     var b='<div class="cc-box">'+(i.credit>0.009?_row('Fazla ödeme (alacak)',fmt(i.credit),'pos')+'<div class="cc-warn">Kart borcu eksiye düşmüş: aynı ödeme iki kez girilmiş ya da kartın borcu eksik girilmiş olabilir. Hareketleri kontrol edin; gerekirse kartı düzenleyip bankadaki güncel borcu girin.</div>':_row('Toplam borç',fmt(i.debt),'neg'));
     if(i.limit)b+=(i.shared.length?_row('Ortak limit',fmt(i.limit))+_row('Ortak limitli kartlar',esc(i.shared.join(', ')))+_row('Kartların toplam borcu',fmt(i.groupDebt),'neg'):_row('Limit',fmt(i.limit)))+(i.blocked>0.009?_row('Gelecek taksitlere ayrılan',fmt(i.blocked)):'')+(i.avail<0?_row('Limit aşımı',fmt(-i.avail),'neg'):_row('Kalan limit',fmt(i.avail),'pos'))+'<div class="cc-bar big"><span class="'+_barCls(i)+'" style="width:'+_pct(i)+'%"></span></div><div class="cc-sub">Limitin %'+_pct(i)+'\'i kullanılıyor</div>';
     else b+='<div class="cc-sub">Limit girilirse kalan limit ve doluluk görünür.</div>';
+    var lg=limitGap(a);if(lg)b+=_row('Bankanın bildirdiği kalan limit',fmt(lg.bank))+'<div class="cc-sub">'+esc(_dt(lg.at))+' · '+(Math.abs(lg.gap)<100?'✓ uygulamayla tutuyor'+(Math.abs(lg.gap)<1?'':' (fark '+fmt(Math.abs(lg.gap))+')'):(lg.gap>0?'uygulamada '+fmt(lg.gap)+' harcama eksik görünüyor':'uygulamada '+fmt(-lg.gap)+' fazla borç görünüyor'))+'</div>';
     b+='</div>';
     if(i.upcoming){
       b+='<div class="cc-h">📄 Sonraki ekstre <span>(kesim '+fd(i.nextCut)+')</span></div><div class="cc-box">'+_row('Şu anki borç (ekstreye yazılacak)',fmt(i.debt))+_row('Kesim / son ödeme',_dd(i.nextCut)+' / '+_dd(i.nextDue),'wrap')+'<div class="cc-sub">Ekstre kesilince dönem borcu ve asgari ödeme burada görünür.'+(i.lateAdd?' Kart, önceki ekstrenin son ödeme gününden ('+fd(i.due)+') sonra eklendiği için o ekstrenin ödenip ödenmediği bilinmiyor; girilen borç bu ekstreye sayıldı.':'')+'</div></div>';
@@ -8802,6 +8912,52 @@ App.Cards=(function(){
     App.UI.closeModal('cardPayHolder');renderAllViews();App.UI.toast(fmt(amt)+' ödeme kaydedildi: '+src.name+' → '+a.name+(date>td()?' ('+fd(date)+' için planlandı)':''),'ok');
   }
   // Özet: kart borcuna dokununca tüm kartlar
+  // ---- Bankanın bildirdiği kalan limitle karşılaştırma ----
+  // Banka harcama mesajına kalan limiti de yazar; kartta (ortak limitte ana kartta) son 12 bildirim durur (bl: [[an, kalan], …]). Uygulamanın o
+  // andaki rakamı, sonradan yazılan hareketlerin etkisi geri alınarak bulunur. Fark > 0: uygulamada eksik harcama; < 0: fazla borç ya da yanlış
+  // limit. Tek bildirimlik fark geçici olabilir (mesajlar sırasız gelir): iki bildirim aynı farkı verince ya da 12 saat geçince gösterilir
+  var LOK='ft_limok';
+  function _after(t,at,d){if(t.mt)return t.mt>at;return((t.installment&&t.installment.startDate)||t.date)>d}
+  function limitGap(a){
+    if(typeof a==='string')a=App.Accounts.get(a);var r=a&&a.type==='card'?root(a):null;if(!r||!(r.limit>0)||!Array.isArray(r.bl)||!r.bl.length)return null;
+    var i=info(r),ids={},today=td(),gr=group(r);gr.forEach(function(c){ids[c.id]=1});
+    var tx=S.txns().filter(function(t){return ids[t.accountId]&&!t.preOpen&&(isBalanceApplied(t,today)||(t.installment&&t.type==='expense'))});
+    var pts=r.bl.map(function(p){var d=_iso(new Date(p[0])),app=i.avail;tx.forEach(function(t){if(_after(t,p[0],d))app+=t.type==='income'?-t.amount:t.amount});return{at:p[0],bank:p[1],app:roundMoney(app),gap:roundMoney(app-p[1])}});
+    var n=pts.length,last=pts[n-1],k=n-1;while(k>0&&Math.abs(pts[k-1].gap-last.gap)<1)k--;
+    var pend=S.smsQueue().filter(function(q){return q.p&&ids[q.p.accountId]}).length;
+    return{id:r.id,name:gr.map(accLabel).join(' + '),cards:gr.length,at:last.at,bank:last.bank,app:last.app,gap:last.gap,step:k>0?roundMoney(last.gap-pts[k-1].gap):last.gap,from:k>0?pts[k-1].at:0,to:pts[k].at,pending:pend,
+      sure:(n>1&&Math.abs(pts[n-2].gap-last.gap)<1)||Date.now()-last.at>12*36e5};
+  }
+  function _lok(){try{return JSON.parse(localStorage.getItem(LOK)||'{}')||{}}catch(e){return{}}}
+  function limitGaps(){var seen={},ok=_lok(),out=[];cards().forEach(function(a){var r=root(a);if(seen[r.id])return;seen[r.id]=1;var g=limitGap(r);if(g&&g.sure&&Math.abs(g.gap)>=100&&!(ok[r.id]!==undefined&&Math.abs(ok[r.id]-g.gap)<100))out.push(g)});return out}
+  function limitHide(id){var g=limitGap(id),ok=_lok();if(g)ok[id]=g.gap;try{localStorage.setItem(LOK,JSON.stringify(ok))}catch(e){}renderAlerts()}
+  function _dt(ms){var d=new Date(ms);return fd(_iso(d))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+  function gapText(g){
+    var t='Banka '+_dt(g.at)+' itibarıyla kalan limiti '+fmt(g.bank)+' bildirdi; uygulamaya göre '+(g.app<0?'−'+fmt(-g.app):fmt(g.app))+'. ';
+    t+=g.gap>0?'Uygulamada yaklaşık '+fmt(g.gap)+' harcama eksik görünüyor.':'Uygulamada yaklaşık '+fmt(-g.gap)+' fazla borç var: kaydedilmemiş ödeme ya da iade, iki kez yazılmış harcama ya da yanlış girilmiş limit olabilir.';
+    if(g.from)t+=' '+(Math.abs(g.step-g.gap)<1?'Fark ':'Son '+fmt(Math.abs(g.step))+' fark ')+fd(_iso(new Date(g.from)))+' – '+fd(_iso(new Date(g.to)))+' arasında oluştu; bankanın o günkü kart hareketlerine bakın.';
+    return t+(g.pending?' Önce onay bekleyen '+g.pending+' hareketi ekleyin; farkı o kapatabilir.':'');
+  }
+  function _gapHtml(){return limitGaps().map(function(g){return'<div class="card cc-alert stack"><div class="cc-alert-txt"><b>🏦 Bankayla '+fmt(Math.abs(g.gap))+' fark var</b><div>'+esc(g.name)+': '+esc(gapText(g))+'</div></div><div class="cc-alert-acts"><button class="btn btn-sm btn-primary" onclick="App.Cards.limitTxns(\''+g.id+'\')">Hareketlere Bak</button><button class="btn btn-sm btn-ghost" onclick="App.Cards.limitFix(\''+g.id+'\')">Farkı Kapat</button><button class="btn btn-sm btn-ghost" onclick="App.Cards.limitHide(\''+g.id+'\')">Gizle</button></div></div>'}).join('')}
+  // Kartın (tek kartsa) farkın oluştuğu günlerdeki kayıtları: bankanın listesiyle yan yana bakmak için
+  function limitTxns(id){
+    var g=limitGap(id);if(!g)return;App.UI.nav('islemler');['fType','fCat','fAcc','fUser','fTag','fMonth','fSearch','fFrom','fTo'].forEach(function(k){var e=document.getElementById(k);if(e)e.value=''});
+    var set=function(k,v){var e=document.getElementById(k);if(e)e.value=v};if(g.cards===1)set('fAcc',id);if(g.from)set('fFrom',_iso(new Date(g.from)));set('fTo',_iso(new Date(g.at)));App.Transactions.renderList();
+    var l=document.getElementById('fFrom');if(l&&l.scrollIntoView)l.scrollIntoView({block:'center'});
+  }
+  function limitFix(id){
+    var g=limitGap(id),r=App.Accounts.get(id);if(!g||!r||Math.abs(g.gap)<0.01)return;var gr=group(r),nl=roundMoney(r.limit-g.gap),how=[];
+    if(g.gap>0)how.push({value:'exp',label:'Gider olarak yaz ('+fmt(g.gap)+')'});
+    how.push({value:'bal',label:'Yalnız borcu eşitle (gider değil)'});if(nl>0)how.push({value:'lim',label:'Limit yanlış: '+fmt(nl)+' yap'});
+    var fs=[{key:'how',label:'Ne yapılsın?',type:'select',value:how[0].value,options:how}];if(gr.length>1)fs.push({key:'card',label:'Hangi kart? (limiti düzeltmek için önemsiz)',type:'select',value:gr[0].id,options:gr.map(function(c){return{value:c.id,label:accLabel(c)}})});
+    App.UI.promptModal({title:'🏦 Farkı Kapat',text:gapText(g)+'\n\nEn iyisi eksik harcamayı bankanın listesinden bulup kendi adıyla eklemektir. Bulamazsanız farkı buradan kapatın.',fields:fs,okLabel:'Uygula'},function(v){
+      var cid=v.card||id,c=App.Accounts.get(cid);if(!c)return;
+      if(v.how==='lim'){var accs=S.accounts(),x=accs.find(function(y){return y.id===id});x.limit=nl;S.saveAccounts(accs)}
+      else if(v.how==='exp')App.Transactions.addExpense({amount:g.gap,category:'Diğer',date:_iso(new Date(g.to)),note:'Banka farkı: eksik harcama',accountId:cid,userId:App.Accounts.userFor(cid,S.settings().activeUser)});
+      else App.Accounts.fixBalance(cid,roundMoney((c.balance||0)-g.gap));
+      renderAllViews();App.UI.toast(v.how==='lim'?'Limit '+fmt(nl)+' yapıldı.':v.how==='exp'?fmt(g.gap)+' gider olarak yazıldı.':'Kart borcu bankayla eşitlendi; gelir-gider değişmedi.','ok');
+    });
+  }
   // Kart borcunun gidişi: her ay karta harcanan − karta ödenen (borcun aylık net değişimi). Kart eklenmeden önceki ekstre satırları (preOpen)
   // sayılmaz: onlar açılış borcunun içindedir. Kartların eklendiği ay eksiktir (ayın 1'inde eklenmediyse) ve sayılmaz; son 3 tam ay ve bu ay
   // şimdiye kadar. "Büyüyor" için en az 2 tam ay, ortalama artış ≥500 TL ve ayların çoğunda artış gerekir; kalan limit bu hızla ne zaman dolar
@@ -8895,7 +9051,7 @@ App.Cards=(function(){
     var dupHtml=payDups().map(function(d){return'<div class="card cc-alert red"><div class="cc-alert-txt"><b>⚠️ Aynı kart ödemesi iki kez kaydedilmiş olabilir</b><div>'+esc(accLabel(d.a))+': '+fmt(d.y.amount)+' · '+fd(d.x.date)+(d.x.date!==d.y.date?' ve '+fd(d.y.date):' (aynı gün)')+'. Mükerrerse biri silinmeli; yoksa banka hesabından iki kez düşmüş, kart alacaklı görünür.</div></div><div class="cc-alert-acts"><button class="btn btn-sm btn-primary" onclick="App.Cards.fixDup(\''+d.y.id+'\')">Birini Sil</button><button class="btn btn-sm btn-ghost" onclick="App.Cards.dismissDup(\''+d.x.id+'|'+d.y.id+'\')">İkisi de Doğru</button></div></div>'}).join('');
     // Kart borcu art arda büyüyorsa: harcama gelirle değil kartla karşılanıyor
     var tr=trend(),trHtml=tr&&tr.growing?'<div class="card cc-alert red"><div class="cc-alert-txt"><b>📈 Kart borcunuz büyüyor</b><div>Son '+tr.points.length+' ayda karta harcanan, karta ödenenden ayda ortalama '+fmt(tr.avg)+' fazla ('+tr.points.map(function(p){return _mon(p.m)+' '+_sgn(p.net)}).join(' · ')+'). Toplam kart borcu '+fmt(tr.debt)+(tr.monthsToFull!==null?'; bu hızla kalan limit ('+fmt(tr.avail)+') '+_when(tr.monthsToFull)+' dolar.':'.')+' Gider gelirden fazlaysa fark kartla kapanıyor demektir.</div></div><button class="btn btn-sm btn-ghost" onclick="App.UI.nav(\'borclar\')">Borç Planı</button></div>':'';
-    el.innerHTML=trHtml+dupHtml+rows.map(function(x){var i=x.i,red=i.overdue;return'<div class="card cc-alert'+(red?' red':'')+'"><div class="cc-alert-txt"><b>'+(red?'⚠️ Son ödeme günü geçti':'⏰ Kart son ödemesi '+(i.daysToDue===0?'bugün':i.daysToDue+' gün sonra'))+'</b><div>'+esc(accLabel(x.a))+': '+fmt(i.stmtLeft)+(i.minLeft>0.009?' (asgari '+fmt(i.minLeft)+')':'')+(red&&i.minMissed?' · asgari ödenmedi, faiz işleyebilir':'')+'</div></div><button class="btn btn-sm btn-primary" onclick="App.Cards.pay(\''+x.a.id+'\')">💳 Ödeme Gir</button></div>'}).join('');
+    el.innerHTML=_gapHtml()+trHtml+dupHtml+rows.map(function(x){var i=x.i,red=i.overdue;return'<div class="card cc-alert'+(red?' red':'')+'"><div class="cc-alert-txt"><b>'+(red?'⚠️ Son ödeme günü geçti':'⏰ Kart son ödemesi '+(i.daysToDue===0?'bugün':i.daysToDue+' gün sonra'))+'</b><div>'+esc(accLabel(x.a))+': '+fmt(i.stmtLeft)+(i.minLeft>0.009?' (asgari '+fmt(i.minLeft)+')':'')+(red&&i.minMissed?' · asgari ödenmedi, faiz işleyebilir':'')+'</div></div><button class="btn btn-sm btn-primary" onclick="App.Cards.pay(\''+x.a.id+'\')">💳 Ödeme Gir</button></div>'}).join('');
   }
   // Uygulamadan önceki borcun durumu: kalan varsa kısa satır
   function _oldLine(a){var od=oldDebt(a);return od&&od.left>0.009?'<span class="ccb-sub">Uygulamadan önceki borç: <b>'+fmt(od.left)+'</b> kaldı'+(od.paid>0.009?' · '+fmt(od.paid)+' ödendi':'')+'</span>':''}
@@ -8910,7 +9066,7 @@ App.Cards=(function(){
   }
   // Elle harcamada limit kontrolü: kalan limiti aşıyor mu
   function overLimit(accId,amount){var i=info(accId);return i&&i.limit&&amount>i.avail+0.009?i:null}
-  return{trend:trend,choose:choose,chooseOpen:chooseOpen,chooseRun:chooseRun,renderBars:renderBars,samePay:samePay,payDups:payDups,dismissDup:dismissDup,fixDup:fixDup,fromDates:fromDates,root:root,group:group,info:info,stmtOf:stmtOf,mini:mini,detail:detail,advance:advance,pay:pay,pick:pick,confirmPay:confirmPay,overview:overview,renderAlerts:renderAlerts,overLimit:overLimit,cards:cards,oldDebt:oldDebt,monthFlow:monthFlow};
+  return{limitGap:limitGap,limitGaps:limitGaps,limitHide:limitHide,limitTxns:limitTxns,limitFix:limitFix,trend:trend,choose:choose,chooseOpen:chooseOpen,chooseRun:chooseRun,renderBars:renderBars,samePay:samePay,payDups:payDups,dismissDup:dismissDup,fixDup:fixDup,fromDates:fromDates,root:root,group:group,info:info,stmtOf:stmtOf,mini:mini,detail:detail,advance:advance,pay:pay,pick:pick,confirmPay:confirmPay,overview:overview,renderAlerts:renderAlerts,overLimit:overLimit,cards:cards,oldDebt:oldDebt,monthFlow:monthFlow};
 })();
 
 // ---- "Diğer"de kalan harcamalar: Özet'te kart, tek ekranda kategori atama ----
