@@ -1,6 +1,6 @@
 {
   "0": "index.js",
-  "1": "ref_fs",
+  "1": "bank-sms.test.js",
   "2": "gmail-script.test.js",
   "3": "ref_path",
   "4": "statement-import.test.js",
@@ -44,7 +44,7 @@
   "42": "qc-owner.test.js",
   "43": "ref_path",
   "44": "Aile Kasası — Yayın Öncesi Kalite Denetimi (#5)",
-  "45": "qc-loans.test.js",
+  "45": "qc-finance2.test.js",
   "46": "Aile Kasası — Yayın Öncesi Kalite Denetimi (#4)",
   "47": "xss-scan.js",
   "48": "Finans Takip — Denetim Raporu #3",
@@ -54,8 +54,8 @@
   "52": "run-all.sh",
   "53": "qc-push.test.js",
   "54": "qc-gelisim.test.js",
-  "55": "src/market.js",
-  "56": "ref_http",
+  "55": "qc-guven.test.js",
+  "56": "qc-kart-butce.test.js",
   "57": "date-math.test.js",
   "58": "qc-ios.test.js",
   "59": "quality-regression.test.js",
@@ -67,5 +67,10 @@
   "65": "ui-scan.js",
   "66": "qc-files.test.js",
   "67": "qc-stmt-format.test.js",
-  "68": "Kritik Finans Hataları"
+  "68": "Kritik Finans Hataları",
+  "69": "ref_fs",
+  "70": "qc-notify.test.js",
+  "71": "ref_http",
+  "72": "receipt-e2e.test.js",
+  "73": "ref_crypto"
 }

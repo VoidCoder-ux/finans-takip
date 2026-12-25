@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "sw.js": {
-    "mtime": 1796275623.2174635,
-    "seen": 1796276473.522379,
-    "ast_hash": "123a347c70fa6a4214f913bd69c17f98",
+    "mtime": 1798221095.2779298,
+    "seen": 1798222963.3979566,
+    "ast_hash": "3436dbd98ca0ab034c4b2431b0d2082c",
     "semantic_hash": ""
   },
   "tests/bank-sms.test.js": {
@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "tests/qc-goals.test.js": {
-    "mtime": 1796276430.7694194,
-    "seen": 1796276473.5259333,
-    "ast_hash": "d52006b35865035cbd05d138758ed84b",
+    "mtime": 1798219845.0436678,
+    "seen": 1798222963.4017828,
+    "ast_hash": "45d7c2b52cbb46ad24b97bd630f4e8a7",
     "semantic_hash": ""
   },
   "tests/qc-health.test.js": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "tests/qc-ideas.test.js": {
-    "mtime": 1796275556.6428344,
-    "seen": 1796276473.5262358,
-    "ast_hash": "edff4b0c880c2acbb328359a98926fc2",
+    "mtime": 1798221546.1493716,
+    "seen": 1798222963.4020572,
+    "ast_hash": "5e5d945fb0191f5862b77246934b3737",
     "semantic_hash": ""
   },
   "tests/qc-kids.test.js": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "tests/qc-loans.test.js": {
-    "mtime": 1796276430.6621864,
-    "seen": 1796276473.5264928,
-    "ast_hash": "e6e795127ffbe949cdce328587a2a5e0",
+    "mtime": 1798219845.0482922,
+    "seen": 1798222963.4024734,
+    "ast_hash": "2eb1f301227a2d50ddc2d7878dc8a8b9",
     "semantic_hash": ""
   },
   "tests/qc-moves.test.js": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "tests/qc-report.test.js": {
-    "mtime": 1795973361.0254335,
-    "seen": 1795974117.4776623,
-    "ast_hash": "1134ba626d9b7dc795987cc25718bbc4",
+    "mtime": 1798222135.8496923,
+    "seen": 1798222963.4037974,
+    "ast_hash": "ac3b1b360481b95a99371634e8b2d7cd",
     "semantic_hash": ""
   },
   "tests/qc-split.test.js": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "tests/sync-e2e.test.js": {
-    "mtime": 1796275556.6452355,
-    "seen": 1796276473.5299916,
-    "ast_hash": "7408d584082a918bc0970f7b47b9cff1",
+    "mtime": 1798221546.1493716,
+    "seen": 1798222963.4070177,
+    "ast_hash": "fc13f368b59bfb8056a5205500990ac8",
     "semantic_hash": ""
   },
   "tests/text-overlap.test.js": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "worker/src/index.js": {
-    "mtime": 1796275556.6488028,
-    "seen": 1796276473.5306425,
-    "ast_hash": "0cf0dba1a54ce010593196397f39ac05",
+    "mtime": 1798221357.0291784,
+    "seen": 1798222963.408088,
+    "ast_hash": "8e96c38a7ad9c0dd276d22c4c1f3fded",
     "semantic_hash": ""
   },
   "worker/src/market.js": {
@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796275622.9327736,
-    "seen": 1796276473.5320518,
-    "ast_hash": "1bef4d83723cf08416ea5de5a86a9273",
+    "mtime": 1798221943.1818776,
+    "seen": 1798222963.4101002,
+    "ast_hash": "69effdf2883be76c53846efde45d4b54",
     "semantic_hash": ""
   },
   "tests/fixtures/earsiv-qr.txt": {
@@ -552,8 +552,8 @@
     "semantic_hash": ""
   },
   "tests/qc-ios.test.js": {
-    "mtime": 1796275681.2650259,
-    "seen": 1796276473.5262387,
+    "mtime": 1798219845.0436678,
+    "seen": 1798222963.4020603,
     "ast_hash": "5257389d7a321fee41af7d00ebd31f30",
     "semantic_hash": ""
   },
@@ -651,6 +651,24 @@
     "mtime": 1796275556.6409063,
     "seen": 1796276473.5240157,
     "ast_hash": "e6debe324f45fab02715e3f05573a278",
+    "semantic_hash": ""
+  },
+  "tests/qc-guven.test.js": {
+    "mtime": 1798221604.7299502,
+    "seen": 1798222963.401786,
+    "ast_hash": "d52e2549bed8843c131622265b394134",
+    "semantic_hash": ""
+  },
+  "tests/vault-history.test.js": {
+    "mtime": 1798221439.6462653,
+    "seen": 1798222963.4073024,
+    "ast_hash": "c8c8ec3f991b4226729f01c494b0fdfd",
+    "semantic_hash": ""
+  },
+  "worker/package-lock.json": {
+    "mtime": 1792358735.2882402,
+    "seen": 1798222963.414157,
+    "ast_hash": "310e98c33b65c7b6fdd6301a5aebc7f9",
     "semantic_hash": ""
   }
 }

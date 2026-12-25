@@ -1,23 +1,23 @@
-# Graph Report - finans-takip  (2026-12-02)
+# Graph Report - finans-takip  (2026-12-25)
 
 ## Corpus Check
-- 87 files · ~232,324 words
+- 91 files · ~204,912 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 4, .example 1, .toml 1)
 
 ## Summary
-- 1169 nodes · 1519 edges · 69 communities (66 shown, 3 thin omitted)
+- 1195 nodes · 1562 edges · 74 communities (70 shown, 4 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a79b64a9`
+- Built from commit: `05add593`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - index.js
-- ref_fs
+- bank-sms.test.js
 - gmail-script.test.js
 - ref_path
 - statement-import.test.js
@@ -61,7 +61,7 @@
 - qc-owner.test.js
 - ref_path
 - Aile Kasası — Yayın Öncesi Kalite Denetimi (#5)
-- qc-loans.test.js
+- qc-finance2.test.js
 - Aile Kasası — Yayın Öncesi Kalite Denetimi (#4)
 - xss-scan.js
 - Finans Takip — Denetim Raporu #3
@@ -71,8 +71,8 @@
 - run-all.sh
 - qc-push.test.js
 - qc-gelisim.test.js
-- src/market.js
-- ref_http
+- qc-guven.test.js
+- qc-kart-butce.test.js
 - date-math.test.js
 - qc-ios.test.js
 - quality-regression.test.js
@@ -85,51 +85,56 @@
 - qc-files.test.js
 - qc-stmt-format.test.js
 - Kritik Finans Hataları
+- ref_fs
+- qc-notify.test.js
+- ref_http
+- receipt-e2e.test.js
+- ref_crypto
 
 ## God Nodes (most connected - your core abstractions)
-1. `route()` - 25 edges
-2. `Finans Takip — Cloudflare kurulumu` - 13 edges
-3. `openApp()` - 11 edges
-4. `Aile Kasası — Yayın Öncesi Kalite Denetimi (#5)` - 11 edges
-5. `Diğer Bulgular` - 11 edges
-6. `eq()` - 10 edges
-7. `postSms()` - 10 edges
-8. `Aile Kasası — Yayın Öncesi Kalite Denetimi (#4)` - 10 edges
-9. `acc()` - 9 edges
-10. `reload()` - 9 edges
+1. `route()` - 27 edges
+2. `openApp()` - 11 edges
+3. `postSms()` - 10 edges
+4. `eq()` - 10 edges
+5. `ensureSchema()` - 9 edges
+6. `acc()` - 9 edges
+7. `reload()` - 9 edges
+8. `readReceipt()` - 8 edges
+9. `writeReview()` - 8 edges
+10. `runAudit3b()` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Ayıklanan Yanlış Pozitifler (ajan hataları)` --references--> `esc()`  [INFERRED]
+  docs/denetim-raporu-2.md → tests/statement-import.test.js
 - `Hesaplama / Render / Entegrasyon Fonksiyonları` --references--> `addMonths()`  [INFERRED]
   docs/qa-denetim-raporu.md → tests/date-math.test.js
 - `Hesaplama / Render / Entegrasyon Fonksiyonları` --references--> `td()`  [INFERRED]
   docs/qa-denetim-raporu.md → tests/date-math.test.js
 - `Hesaplama / Render / Entegrasyon Fonksiyonları` --references--> `reconcileInstallments()`  [INFERRED]
   docs/qa-denetim-raporu.md → tests/quality-regression.test.js
-- `Ayıklanan Yanlış Pozitifler (ajan hataları)` --references--> `esc()`  [INFERRED]
-  docs/denetim-raporu-2.md → tests/statement-import.test.js
-- `FT-008` --references--> `validDate()`  [INFERRED]
+- `Hesaplama / Render / Entegrasyon Fonksiyonları` --references--> `validDate()`  [INFERRED]
   docs/qa-denetim-raporu.md → tests/quality-regression.test.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (69 total, 3 thin omitted)
+## Communities (74 total, 4 thin omitted)
 
 ### Community 0 - "index.js"
-Cohesion: 0.08
-Nodes (54): RFC-8030, RFC-8292, b64d(), b64url(), bearer(), cat(), cors(), encryptPush() (+46 more)
+Cohesion: 0.06
+Nodes (70): RFC-8030, RFC-8292, b64d(), b64url(), bearer(), cat(), cors(), encryptPush() (+62 more)
 
-### Community 1 - "ref_fs"
-Cohesion: 0.04
-Nodes (29): fs, http, now, path, pw, R, srv, today (+21 more)
+### Community 1 - "bank-sms.test.js"
+Cohesion: 0.12
+Nodes (10): fs, http, now, path, pw, R, srv, today (+2 more)
 
 ### Community 2 - "gmail-script.test.js"
 Cohesion: 0.05
 Nodes (27): crypto, { execFileSync }, fs, google(), http, MSGS, path, pw (+19 more)
 
 ### Community 3 - "ref_path"
-Cohesion: 0.05
-Nodes (20): path, { pathToFileURL }, crypto, RFC-8291, path, { pathToFileURL }, ACCS, fs (+12 more)
+Cohesion: 0.04
+Nodes (24): path, { pathToFileURL }, crypto, RFC-8291, path, { pathToFileURL }, path, TODAY (+16 more)
 
 ### Community 4 - "statement-import.test.js"
 Cohesion: 0.12
@@ -216,8 +221,8 @@ Cohesion: 0.13
 Nodes (11): ACC(), fs, http, path, pw, R, seed(), srv (+3 more)
 
 ### Community 25 - "qc-report.test.js"
-Cohesion: 0.12
-Nodes (11): A, fs, http, path, pw, R, SEED, srv (+3 more)
+Cohesion: 0.05
+Nodes (32): loadPlaywright(), loadPlaywright(), loadPlaywright(), fs, http, L, loadPlaywright(), path (+24 more)
 
 ### Community 26 - "qc-payday.test.js"
 Cohesion: 0.12
@@ -256,7 +261,7 @@ Cohesion: 0.14
 Nodes (11): day(), fs, http, iso(), now, path, pw, R (+3 more)
 
 ### Community 35 - "qc-goals.test.js"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (10): fs, G, http, path, pw, R, SEED, srv (+2 more)
 
 ### Community 36 - "Finans Takip — Cloudflare kurulumu"
@@ -295,9 +300,9 @@ Nodes (12): bal, fs, G, http, path, pw, R, SEED (+4 more)
 Cohesion: 0.17
 Nodes (11): 10. Karar: **Şu koşullarla hazır**, 1. Kapsam ve doğrulama tablosu, 2. Bulunan ve düzeltilen sorunlar, 3. Karar gerektiren konular, 4. Çalıştırılan testler, 5. Gerçek cihaz / dış hizmet olmadan doğrulanamayanlar, 6. Kayıp ya da çalınan telefon (yeni), 7. Aile kabul testi (~20 dakika) (+3 more)
 
-### Community 45 - "qc-loans.test.js"
-Cohesion: 0.14
-Nodes (11): fs, http, L, path, pw, R, SEED, srv (+3 more)
+### Community 45 - "qc-finance2.test.js"
+Cohesion: 0.15
+Nodes (9): ACCS, fs, http, path, pw, R, srv, TYPES (+1 more)
 
 ### Community 46 - "Aile Kasası — Yayın Öncesi Kalite Denetimi (#4)"
 Cohesion: 0.18
@@ -323,17 +328,17 @@ Nodes (9): ACCS, fs, http, path, pw, R, srv, TYPES (+1 more)
 Cohesion: 0.16
 Nodes (14): at(), bank(), card(), fs, http, open(), path, pw (+6 more)
 
-### Community 55 - "src/market.js"
-Cohesion: 0.26
-Nodes (14): fetchCpi(), FETCHERS, fetchFunds(), fetchRates(), get(), MAX_AGE, num(), parseCpiHtml() (+6 more)
+### Community 55 - "qc-guven.test.js"
+Cohesion: 0.17
+Nodes (10): fs, http, path, pw, R, S0(), srv, T0 (+2 more)
 
-### Community 56 - "ref_http"
-Cohesion: 0.04
-Nodes (22): ACC, fs, http, path, pw, R, S0, srv (+14 more)
+### Community 56 - "qc-kart-butce.test.js"
+Cohesion: 0.13
+Nodes (10): ACC, fs, http, path, pw, R, S0, srv (+2 more)
 
 ### Community 57 - "date-math.test.js"
-Cohesion: 0.14
-Nodes (8): FT-008, Hesaplama / Render / Entegrasyon Fonksiyonları, addMonths(), routeTxn(), sharedAccount(), td(), reconcileInstallments(), validDate()
+Cohesion: 0.16
+Nodes (6): Hesaplama / Render / Entegrasyon Fonksiyonları, addMonths(), routeTxn(), sharedAccount(), td(), reconcileInstallments()
 
 ### Community 58 - "qc-ios.test.js"
 Cohesion: 0.17
@@ -348,8 +353,8 @@ Cohesion: 0.22
 Nodes (9): Ayıklanan Yanlış Pozitifler (ajan hataları), Bu Turda Uygulanan Düzeltmeler (1–5), Finans Takip — Çok Ajanlı Denetim Raporu #2, Kritik / Yüksek — Doğrulanmış Gerçek Bulgular, Orta / Düşük — Doğrulanmış (Açık), Skor Tablosu (doğrulanmış), Sonraki Öneriler (açık), parseMoney() (+1 more)
 
 ### Community 61 - "Diğer Bulgular"
-Cohesion: 0.20
-Nodes (10): Diğer Bulgular, FT-006, FT-007, FT-009, FT-010, FT-011, FT-012, FT-013 (+2 more)
+Cohesion: 0.17
+Nodes (12): Diğer Bulgular, FT-006, FT-007, FT-008, FT-009, FT-010, FT-011, FT-012 (+4 more)
 
 ### Community 62 - "qc-sms-raw.test.js"
 Cohesion: 0.14
@@ -379,25 +384,41 @@ Nodes (9): fs, http, LINES, path, pw, R, SEED, srv (+1 more)
 Cohesion: 0.33
 Nodes (6): FT-001, FT-002, FT-003, FT-004, FT-005, Kritik Finans Hataları
 
+### Community 69 - "ref_fs"
+Cohesion: 0.20
+Nodes (6): fs, http, path, pw, R, srv
+
+### Community 70 - "qc-notify.test.js"
+Cohesion: 0.20
+Nodes (6): fs, http, path, pw, R, srv
+
+### Community 71 - "ref_http"
+Cohesion: 0.25
+Nodes (3): crypto, http, RFC-8291
+
+### Community 72 - "receipt-e2e.test.js"
+Cohesion: 0.25
+Nodes (4): crypto, http, mock, reply
+
 ## Knowledge Gaps
-- **6 isolated node(s):** `RFC-8291`, `RFC-8291`, `wrangler`, `RFC-8291`, `RFC-8030` (+1 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 876 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **6 isolated node(s):** `RFC-8291`, `RFC-8030`, `RFC-8292`, `RFC-8291`, `RFC-8291` (+1 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 888 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `esc()` connect `statement-import.test.js` to `Finans Takip — Çok Ajanlı Denetim Raporu #2`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
-- **What connects `RFC-8291`, `RFC-8291`, `wrangler` to the rest of the system?**
+- **Why does `Hesaplama / Render / Entegrasyon Fonksiyonları` connect `date-math.test.js` to `Diğer Bulgular`, `1. Uygulama Envanteri`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **What connects `RFC-8291`, `RFC-8030`, `RFC-8292` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `index.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07773664727657324 - nodes in this community are weakly interconnected._
-- **Why does `validDate()` connect `date-math.test.js` to `quality-regression.test.js`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
-- **Should `ref_fs` be split into smaller, more focused modules?**
-  _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
-- **Why does `Hesaplama / Render / Entegrasyon Fonksiyonları` connect `date-math.test.js` to `1. Uygulama Envanteri`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+  _Cohesion score 0.05842259006815969 - nodes in this community are weakly interconnected._
+- **Why does `validDate()` connect `Diğer Bulgular` to `date-math.test.js`, `quality-regression.test.js`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **Should `bank-sms.test.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
+- **Why does `reconcileInstallments()` connect `date-math.test.js` to `quality-regression.test.js`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `gmail-script.test.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.05094130675526024 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05365853658536585 - nodes in this community are weakly interconnected._
